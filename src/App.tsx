@@ -263,6 +263,9 @@ export function App() {
     [],
   );
 
+  // localStorage key for the first-match help flag.
+  const FIRST_MATCH_HELPED_KEY = 'sauronsarena.first_match_helped';
+
   const startMatch = useCallback(async () => {
     setError(null);
     setReveal(null);
@@ -279,6 +282,19 @@ export function App() {
         round_no: m.current_round ?? 0,
       });
       setPhase('match');
+
+      // Show /help automatically on the player's first match.
+      // localStorage: no accounts exist; this is the appropriate
+      // persistence mechanism per the directive.
+      try {
+        if (!localStorage.getItem(FIRST_MATCH_HELPED_KEY)) {
+          localStorage.setItem(FIRST_MATCH_HELPED_KEY, '1');
+          setHelpOpen(true);
+        }
+      } catch {
+        // localStorage unavailable (e.g. private browsing in Safari).
+        // Silently skip — the player can type /help manually.
+      }
 
       // Bootstrap opening round via START intervention (streaming).
       await runStreamingTurn(m.match_id, { kind: 'START' });

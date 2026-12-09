@@ -30,6 +30,7 @@ seeded_questions:
 @scry.entry.end */
 
 import { useEffect } from 'react';
+import { X } from 'lucide-react';
 
 export interface HelpOverlayProps {
   onClose: () => void;
@@ -63,7 +64,7 @@ export function HelpOverlay({ onClose }: HelpOverlayProps) {
             onClick={onClose}
             aria-label="Close help"
           >
-            ✕
+            <X size={18} aria-hidden="true" />
           </button>
         </header>
 
@@ -109,12 +110,13 @@ export function HelpOverlay({ onClose }: HelpOverlayProps) {
         </dl>
 
         <section className="help-overlay-keys">
-          <h3>Keyboard</h3>
+          <h3>Input</h3>
           <ul>
+            <li>Tap a name suggestion to complete it</li>
             <li><kbd>Tab</kbd> complete a character name</li>
             <li><kbd>↑</kbd> / <kbd>↓</kbd> recall previous commands</li>
             <li><kbd>Esc</kbd> clear the input (or close this)</li>
-            <li><kbd>Enter</kbd> send</li>
+            <li><kbd>Enter</kbd> or the send button to send</li>
           </ul>
         </section>
 

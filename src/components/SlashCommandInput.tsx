@@ -47,6 +47,7 @@ seeded_questions:
 @scry.entry.end */
 
 import { useEffect, useRef, useState } from 'react';
+import { Send } from 'lucide-react';
 import type { Intervention } from '../api';
 
 export type ParseError = {
@@ -311,6 +312,29 @@ function completeAt(
   return { next, nextCaret: next.length };
 }
 
+// Compute tappable name suggestions for the current input value.
+// Returns up to 4 matching seats when typing a command verb that
+// takes a name and there is a partial name query. Returns [] otherwise.
+function computeNameSuggestions(
+  value: string,
+  seats: Array<{ seat_id: string; display_name: string }>,
+): Array<{ seat_id: string; display_name: string }> {
+  if (!value.startsWith('/')) return [];
+  const body = value.slice(1);
+  const firstSpace = body.indexOf(' ');
+  if (firstSpace === -1) return []; // still typing the verb
+  const verb = body.slice(0, firstSpace).toLowerCase();
+  if (!['ask', 'defend', 'expel', 'vote'].includes(verb)) return [];
+  const rest = body.slice(firstSpace + 1);
+  if (!rest) return []; // empty query — suggestions would flood
+  if (verb === 'ask') {
+    // Only suggest on the first argument (before the question)
+    const secondSpace = rest.indexOf(' ');
+    if (secondSpace !== -1) return []; // past the name
+  }
+  return resolveSeats(seats, rest).slice(0, 4);
+}
+
 export function SlashCommandInput({
   seats,
   phase,
@@ -322,6 +346,9 @@ export function SlashCommandInput({
   const [history, setHistory] = useState<string[]>([]);
   const [historyIndex, setHistoryIndex] = useState<number | null>(null);
   const [hint, setHint] = useState<string | null>(null);
+  const [nameSuggestions, setNameSuggestions] = useState<
+    Array<{ seat_id: string; display_name: string }>
+  >([]);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   // Refocus the input whenever phase changes / disabled clears.
@@ -347,6 +374,27 @@ export function SlashCommandInput({
       setHint(null);
     }
   }, [value, seats]);
+
+  // Recompute tappable name suggestions.
+  useEffect(() => {
+    setNameSuggestions(computeNameSuggestions(value, seats));
+  }, [value, seats]);
+
+  // Handle tapping a name suggestion chip.
+  function handleSuggestionTap(seat: { seat_id: string; display_name: string }) {
+    const body = value.slice(1);
+    const firstSpace = body.indexOf(' ');
+    const verb = body.slice(0, firstSpace).toLowerCase();
+    // For /ask, complete the name and leave a trailing space for the question.
+    // For others, complete the name without trailing space.
+    const next =
+      verb === 'ask'
+        ? `/ask ${seat.display_name} `
+        : `/${verb} ${seat.display_name}`;
+    setValue(next);
+    // Refocus the input so the player can continue typing.
+    queueMicrotask(() => inputRef.current?.focus());
+  }
 
   function handleSubmit() {
     if (disabled) return;
@@ -424,8 +472,8 @@ export function SlashCommandInput({
 
   const placeholder =
     phase === 'voting'
-      ? 'Vote by clicking a seat on the map, or arrow keys + Enter.'
-      : 'Type a command (e.g. /ask gandalf why? — or /say to address the council). /help for list.';
+      ? '/vote <name> to cast your ballot.'
+      : '/ask /say /defend /expel /vote /help';
 
   return (
     <form
@@ -435,6 +483,27 @@ export function SlashCommandInput({
         handleSubmit();
       }}
     >
+      {nameSuggestions.length > 0 && (
+        <div className="slash-name-suggestions" role="listbox" aria-label="Name suggestions">
+          {nameSuggestions.map((seat) => (
+            <button
+              key={seat.seat_id}
+              type="button"
+              className="slash-name-chip"
+              role="option"
+              aria-selected="false"
+              onPointerDown={(e) => {
+                // pointerDown fires before the input's blur, which lets
+                // us setValue before focus leaves the input.
+                e.preventDefault();
+                handleSuggestionTap(seat);
+              }}
+            >
+              {seat.display_name}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="slash-input-row">
         <span className="slash-input-caret" aria-hidden="true">›</span>
         <div className="slash-input-field">
@@ -463,6 +532,14 @@ export function SlashCommandInput({
         <span className="slash-input-affordance" aria-hidden="true">
           {phase === 'voting' ? 'VOTE' : `expel ${expelUsesRemaining}/2`}
         </span>
+        <button
+          type="submit"
+          className="slash-send-btn"
+          aria-label="Send command"
+          disabled={disabled || !value.trim()}
+        >
+          <Send size={18} aria-hidden="true" />
+        </button>
       </div>
     </form>
   );
