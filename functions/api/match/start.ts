@@ -51,9 +51,11 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   //    multiplayer without flipping the DB flag globally.
   const matchId = mintMatchId();
   const roomCode = mintRoomCode();
+  // weblab=T1|T2|T3 all enable multiplayer (T1=spectate, T2=realtime, T3=collab).
   const weblabOverride = new URL(request.url).searchParams.get('weblab');
+  const weblabMultiplayer = weblabOverride === 'T1' || weblabOverride === 'T2' || weblabOverride === 'T3';
   const multiplayerEnabled =
-    weblabOverride === 'T1' || (await isFeatureEnabled(env.DB, 'arena-multiplayer'));
+    weblabMultiplayer || (await isFeatureEnabled(env.DB, 'arena-multiplayer'));
   await env.DB
     .prepare(`
       INSERT INTO match (id, scenario_id, status, current_round, player_browser_id, room_code)
