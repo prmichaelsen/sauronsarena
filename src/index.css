@@ -233,6 +233,92 @@ code, kbd { font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace
 }
 .lobby-back:hover { color: var(--ink-dim); }
 
+/* ───── waiting room (pre-match lobby for creator + joiners) ───────────── */
+
+.waiting-room {
+  margin: auto;
+  max-width: 32rem;
+  padding: 3rem 2rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+.waiting-room-title {
+  font-family: 'Cormorant Garamond', 'Garamond', 'Times New Roman', serif;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 600;
+  margin: 0;
+  letter-spacing: 0.02em;
+  color: var(--gold);
+}
+.waiting-room-label {
+  font-size: 1rem;
+  color: var(--ink-dim);
+  margin: 0;
+  line-height: 1.5;
+}
+/* Large prominent room code display */
+.waiting-room-code {
+  font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+  font-size: clamp(2rem, 8vw, 3.5rem);
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  color: var(--gold);
+  background: var(--bg-card);
+  border: 1px solid var(--border-hi);
+  padding: 0.65rem 1.5rem;
+  border-radius: 2px;
+  user-select: all;
+}
+.waiting-room-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 20rem;
+}
+.waiting-members-section {
+  width: 100%;
+  max-width: 20rem;
+  text-align: left;
+}
+.waiting-members-label {
+  font-size: 0.8rem;
+  color: var(--ink-low);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 0 0 0.5rem;
+}
+.waiting-members-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.waiting-member {
+  font-size: 0.95rem;
+  color: var(--ink);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  padding: 0.4rem 0.75rem;
+  border-radius: 2px;
+  font-family: 'Cormorant Garamond', serif;
+}
+.waiting-hint {
+  font-size: 0.85rem;
+  color: var(--ink-low);
+  font-style: italic;
+  margin: 0;
+}
+.waiting-start-btn {
+  margin-top: 0.5rem;
+}
+
 /* ───── chat-room shell ───────────────────────────────────────────────── */
 
 .chatroom {
@@ -1069,11 +1155,26 @@ code, kbd { font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace
     max-width: 7rem;
   }
   .roster-hint { display: none; }
+  /* Lobby buttons: constrain width so long text doesn't overflow */
+  .lobby-actions .lobby-start,
+  .lobby-actions .lobby-secondary {
+    width: 100%;
+    max-width: 20rem;
+  }
+  .lobby-room-panel .lobby-start {
+    width: 100%;
+  }
+  .waiting-room .lobby-start {
+    width: 100%;
+    max-width: 20rem;
+  }
+  /* Chatroom header: allow status badges to wrap so they don't overflow */
   .chatroom-head {
     padding: 0.55rem 0.85rem;
     flex-wrap: wrap;
     row-gap: 0.25rem;
   }
+  .chatroom-status { flex-wrap: wrap; row-gap: 0.25rem; }
   .chatroom-title { font-size: 1.05rem; }
   .chatroom-objective { display: none; }
   .speech-stream { padding: 0.75rem; }

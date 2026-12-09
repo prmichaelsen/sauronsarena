@@ -50,6 +50,8 @@ import {
   roomVote,
   getRoomState,
   connectRoomStream,
+  joinRoom,
+  getRoomMembers,
   ThrottledError,
   ApiError,
 } from './api';
@@ -59,6 +61,7 @@ import type {
   MatchVoteResponse,
   MetaResponse,
   PanelTurn,
+  RoomMember,
   Seat,
   ThrottlePayload,
 } from './api';
@@ -71,7 +74,21 @@ import { RevealScreen } from './components/RevealScreen';
 import { ThrottleScreen } from './components/ThrottleScreen';
 import { CapPolicyModal } from './components/CapPolicyModal';
 
-type Phase = 'lobby' | 'match' | 'voting' | 'revealed';
+type Phase = 'lobby' | 'waiting' | 'match' | 'voting' | 'revealed';
+
+// Generate or reuse a session ID stored in sessionStorage.
+// Used to identify the browser tab for room-member registration.
+function getOrCreateSessionId(): string {
+  try {
+    const existing = sessionStorage.getItem('sauronsarena.session_id');
+    if (existing) return existing;
+    const id = crypto.randomUUID();
+    sessionStorage.setItem('sauronsarena.session_id', id);
+    return id;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
 
 // Synthetic turn rendered in the dialogue stream when the player
 // issues a command. Echoed as a 'you' speaker so the feed reads as a
@@ -97,6 +114,17 @@ export function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [transcript, setTranscript] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+
+  // Session identity — stable per browser tab, persisted in sessionStorage.
+  const [sessionId] = useState<string>(getOrCreateSessionId);
+  // Nickname — session-scoped, pre-filled if the user set one before.
+  const [nicknameInput, setNicknameInput] = useState<string>(() => {
+    try { return sessionStorage.getItem('sauronsarena.nickname') ?? ''; } catch { return ''; }
+  });
+  // Joiner flow: has the user submitted their nickname and joined a room?
+  const [hasJoined, setHasJoined] = useState(false);
+  // Room members in the waiting lobby (polled ~3s).
+  const [roomMembers, setRoomMembers] = useState<RoomMember[]>([]);
 
   // Spectator mode: ?room=<code> URL param.
   const spectatorCode = useMemo(
@@ -149,9 +177,9 @@ export function App() {
     };
   }, []);
 
-  // Tier 1 — Spectator polling (only when NOT realtime).
+  // Tier 1 — Spectator polling (only when NOT realtime and user has joined).
   useEffect(() => {
-    if (!spectatorCode || isRealtime) return;
+    if (!spectatorCode || isRealtime || !hasJoined) return;
     let cancelled = false;
 
     const load = async () => {
@@ -166,8 +194,10 @@ export function App() {
           currentSpeakerSeatId: null,
           round_no: state.current_round ?? 0,
         });
-        setPhase('match');
-        if (state.status === 'voting') setPhase('voting');
+        // Only transition to match if the game has actually started (turns exist).
+        if (state.turns.length > 0 || state.status === 'voting' || state.status === 'ended') {
+          setPhase(state.status === 'voting' ? 'voting' : 'match');
+        }
       } catch (e) {
         if (cancelled) return;
         setError(`Room not found: ${spectatorCode}`);
@@ -180,12 +210,12 @@ export function App() {
       cancelled = true;
       clearInterval(timer);
     };
-  }, [spectatorCode, isRealtime]);
+  }, [spectatorCode, isRealtime, hasJoined]);
 
-  // Tier 2 — Real-time EventSource stream (when isRealtime).
+  // Tier 2 — Real-time EventSource stream (when isRealtime and user has joined).
   // Initial load via getRoomState; then EventSource drives updates.
   useEffect(() => {
-    if (!spectatorCode || !isRealtime) return;
+    if (!spectatorCode || !isRealtime || !hasJoined) return;
     let cancelled = false;
     let es: EventSource | null = null;
 
@@ -201,7 +231,12 @@ export function App() {
           currentSpeakerSeatId: null,
           round_no: state.current_round ?? 0,
         });
-        setPhase(state.status === 'voting' ? 'voting' : 'match');
+        // Only transition to match if the game has actually started.
+        // If turns are empty the host hasn't started yet — stay in lobby
+        // so the joiner sees the waiting room, not an empty match view.
+        if (state.turns.length > 0 || state.status === 'voting' || state.status === 'ended') {
+          setPhase(state.status === 'voting' ? 'voting' : 'match');
+        }
 
         if (state.status === 'ended') {
           // Match already over — nothing to stream.
@@ -212,6 +247,8 @@ export function App() {
         es = connectRoomStream(spectatorCode, state.last_rowid ?? 0, {
           onSpeech: (e) => {
             if (cancelled) return;
+            // Transition from waiting-room to active match on first speech.
+            setPhase((prev) => (prev === 'lobby' ? 'match' : prev));
             setMatch((prev) =>
               prev
                 ? {
@@ -259,7 +296,7 @@ export function App() {
       es?.close();
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spectatorCode, isRealtime, isCollaborative]);
+  }, [spectatorCode, isRealtime, isCollaborative, hasJoined]);
 
   // Refocus the chat input after any modal closes so the keyboard-only
   // flow keeps working — Esc on /help (or the policy modal) should
@@ -423,39 +460,53 @@ export function App() {
     // embeds the right level (not necessarily the URL's level).
     const forcedTier = weblabForce === 'T3' ? 3 : weblabForce === 'T2' ? 2 : weblabForce === 'T1' ? 1 : 0;
     setMatchTierOverride(forcedTier);
+    // T3 rooms open a waiting lobby so the host can share the code
+    // and wait for others before starting. Non-T3 games start immediately.
+    const isT3Room = weblabForce === 'T3';
     try {
       const m = await matchStart(weblabForce ?? weblabParam ?? undefined);
       setMatch({
         match: m,
         turns: [],
         expelUsesRemaining: m.expel_uses_remaining ?? 2,
-        busy: true,
+        busy: !isT3Room,  // T3: not busy yet — waiting for host to start
         currentSpeakerSeatId: null,
         round_no: m.current_round ?? 0,
       });
-      setPhase('match');
 
-      // Show /help automatically on the player's first match.
-      // localStorage: no accounts exist; this is the appropriate
-      // persistence mechanism per the directive.
-      try {
-        if (!localStorage.getItem(FIRST_MATCH_HELPED_KEY)) {
-          localStorage.setItem(FIRST_MATCH_HELPED_KEY, '1');
-          setHelpOpen(true);
+      if (isT3Room && m.room_code) {
+        // Show waiting room first. Auto-register host as a member.
+        setPhase('waiting');
+        const hostNick = nicknameInput.trim() || 'host';
+        await joinRoom(m.room_code, sessionId, hostNick).catch(() => { /* silent */ });
+        // Refresh member list immediately.
+        const { members } = await getRoomMembers(m.room_code).catch(() => ({ members: [] }));
+        setRoomMembers(members);
+      } else {
+        setPhase('match');
+
+        // Show /help automatically on the player's first match.
+        // localStorage: no accounts exist; this is the appropriate
+        // persistence mechanism per the directive.
+        try {
+          if (!localStorage.getItem(FIRST_MATCH_HELPED_KEY)) {
+            localStorage.setItem(FIRST_MATCH_HELPED_KEY, '1');
+            setHelpOpen(true);
+          }
+        } catch {
+          // localStorage unavailable (e.g. private browsing in Safari).
+          // Silently skip — the player can type /help manually.
         }
-      } catch {
-        // localStorage unavailable (e.g. private browsing in Safari).
-        // Silently skip — the player can type /help manually.
-      }
 
-      // Bootstrap opening round via START intervention (streaming).
-      await runStreamingTurn(m.match_id, { kind: 'START' });
+        // Bootstrap opening round via START intervention (streaming).
+        await runStreamingTurn(m.match_id, { kind: 'START' });
+      }
     } catch (e) {
       if (e instanceof ThrottledError) setThrottle(e.payload);
       else setError(String(e));
       setMatch((prev) => (prev ? { ...prev, busy: false } : prev));
     }
-  }, [runStreamingTurn, weblabParam]);
+  }, [runStreamingTurn, weblabParam, nicknameInput, sessionId]);
 
   const dispatchIntervention = useCallback(
     async (intervention: Intervention, echo: string) => {
@@ -603,8 +654,77 @@ export function App() {
     setReveal(null);
     setError(null);
     setTranscript(null);
+    setHasJoined(false);
+    setRoomMembers([]);
     setPhase('lobby');
   }, []);
+
+  // Joiner: submit nickname and join the room's waiting list.
+  const handleJoinNickname = useCallback(async () => {
+    if (!spectatorCode) return;
+    const nick = nicknameInput.trim();
+    // Persist nickname for the session so rejoining re-fills the input.
+    try { sessionStorage.setItem('sauronsarena.nickname', nick); } catch { /* ignore */ }
+    try {
+      await joinRoom(spectatorCode, sessionId, nick || 'guest');
+      setHasJoined(true);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) {
+        setError(`Room ${spectatorCode} not found.`);
+      } else {
+        // Other errors (network, D1 hiccup): proceed anyway.
+        setHasJoined(true);
+      }
+    }
+  }, [spectatorCode, nicknameInput, sessionId]);
+
+  // Creator: begin the actual match from the waiting room.
+  const handleStartCouncil = useCallback(async () => {
+    if (!match) return;
+    setPhase('match');
+    setMatch((prev) => (prev ? { ...prev, busy: true } : prev));
+    // Show /help on first match.
+    try {
+      if (!localStorage.getItem(FIRST_MATCH_HELPED_KEY)) {
+        localStorage.setItem(FIRST_MATCH_HELPED_KEY, '1');
+        setHelpOpen(true);
+      }
+    } catch { /* ignore */ }
+    try {
+      await runStreamingTurn(match.match.match_id, { kind: 'START' });
+    } catch (e) {
+      if (e instanceof ThrottledError) setThrottle(e.payload);
+      else setError(String(e));
+      setMatch((prev) =>
+        prev
+          ? {
+              ...prev,
+              busy: false,
+              turns: prev.turns.map((t) => (t.pending ? { ...t, pending: false } : t)),
+            }
+          : prev,
+      );
+    }
+  }, [match, runStreamingTurn]);
+
+  // Poll member list when in a waiting lobby (creator or joiner).
+  useEffect(() => {
+    const code = match?.match?.room_code ?? spectatorCode;
+    const shouldPoll = phase === 'waiting' || (isSpectator && hasJoined && phase === 'lobby');
+    if (!code || !shouldPoll) return;
+    let cancelled = false;
+
+    const poll = async () => {
+      try {
+        const { members } = await getRoomMembers(code);
+        if (!cancelled) setRoomMembers(members);
+      } catch { /* silent — not critical */ }
+    };
+
+    void poll();
+    const timer = setInterval(() => void poll(), 3000);
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [phase, match?.match?.room_code, spectatorCode, isSpectator, hasJoined]);
 
   // Copy shareable room URL to clipboard.
   // Embed the tier that was used to CREATE the room (matchTierOverride)
@@ -635,15 +755,125 @@ export function App() {
     return <ThrottleScreen payload={throttle} onRetry={handleThrottleRetry} />;
   }
 
+  // ── Waiting room (creator) ─────────────────────────────────────────────
+  if (phase === 'waiting' && match) {
+    const code = match.match.room_code ?? '';
+    const effectiveLevel = Math.max(weblabLevel, matchTierOverride);
+    const tier = effectiveLevel >= 3 ? 'T3' : effectiveLevel >= 2 ? 'T2' : 'T1';
+    const shareUrl = `${window.location.origin}/?room=${encodeURIComponent(code)}&weblab=${tier}`;
+    return (
+      <>
+        <main className="waiting-room">
+          <h1 className="waiting-room-title">Sauron&rsquo;s Arena</h1>
+          <p className="waiting-room-label">Your room is ready</p>
+          <div className="waiting-room-code">{code}</div>
+          <div className="waiting-room-actions">
+            <button
+              type="button"
+              className="lobby-start"
+              onClick={() => {
+                void navigator.clipboard.writeText(shareUrl).then(() => {
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 2000);
+                });
+              }}
+            >
+              {copied ? 'Link Copied' : 'Copy Share Link'}
+            </button>
+          </div>
+          {roomMembers.length > 0 && (
+            <div className="waiting-members-section">
+              <p className="waiting-members-label">In the room:</p>
+              <ul className="waiting-members-list">
+                {roomMembers.map((m) => (
+                  <li key={`${m.nickname}-${m.joined_at}`} className="waiting-member">
+                    {m.nickname}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {roomMembers.length === 0 && (
+            <p className="waiting-hint">Share the code or link to invite others.</p>
+          )}
+          <button
+            type="button"
+            className="lobby-start waiting-start-btn"
+            onClick={() => void handleStartCouncil()}
+          >
+            Start the Council
+          </button>
+          <button
+            type="button"
+            className="lobby-back"
+            onClick={() => { setPhase('lobby'); setMatch(null); setLobbyPanel(null); setRoomMembers([]); }}
+          >
+            Cancel
+          </button>
+          {error && <p className="lobby-error">{error}</p>}
+        </main>
+        {policyOpen && <CapPolicyModal meta={meta} onClose={closePolicy} />}
+      </>
+    );
+  }
+
   if (phase === 'lobby') {
-    // Spectator: waiting for room state to load.
+    // ── Joiner pre-lobby ──────────────────────────────────────────────────
     if (isSpectator) {
+      // Step 1: nickname input (shown before joining the room).
+      if (!hasJoined) {
+        return (
+          <main className="lobby">
+            <h1>Sauron&rsquo;s Arena</h1>
+            <p className="tagline">Joining Council chamber {spectatorCode}</p>
+            <div className="lobby-room-panel">
+              <label htmlFor="nickname-input" className="waiting-room-label" style={{ textAlign: 'center', marginBottom: '0.4rem' }}>
+                What shall the Council know you as?
+              </label>
+              <input
+                id="nickname-input"
+                type="text"
+                className="lobby-room-input"
+                placeholder="Your name (optional)"
+                maxLength={32}
+                value={nicknameInput}
+                onChange={(e) => setNicknameInput(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') void handleJoinNickname(); }}
+                // eslint-disable-next-line jsx-a11y/no-autofocus
+                autoFocus
+              />
+              <button
+                type="button"
+                className="lobby-start"
+                onClick={() => void handleJoinNickname()}
+              >
+                Enter
+              </button>
+            </div>
+            {error && <p className="lobby-error">{error}</p>}
+          </main>
+        );
+      }
+
+      // Step 2: waiting room (host hasn't started the match yet).
       return (
-        <main className="lobby">
-          {error
-            ? <p className="lobby-error">{error}</p>
-            : <p className="lobby-status">Loading room {spectatorCode}…</p>
-          }
+        <main className="waiting-room">
+          <h1 className="waiting-room-title">Sauron&rsquo;s Arena</h1>
+          <p className="waiting-room-label">Waiting for the host to begin…</p>
+          <div className="waiting-room-code">{spectatorCode}</div>
+          {roomMembers.length > 0 && (
+            <div className="waiting-members-section">
+              <p className="waiting-members-label">In the room:</p>
+              <ul className="waiting-members-list">
+                {roomMembers.map((m) => (
+                  <li key={`${m.nickname}-${m.joined_at}`} className="waiting-member">
+                    {m.nickname}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {error && <p className="lobby-error">{error}</p>}
         </main>
       );
     }

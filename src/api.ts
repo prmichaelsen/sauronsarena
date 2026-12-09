@@ -573,6 +573,44 @@ export interface RoomStreamHandlers {
  * @param since    Initial rowid to start streaming from (from RoomStateResponse.last_rowid)
  * @param handlers Event callbacks
  */
+// ---- Room member registration + member list ----
+
+export interface RoomMember {
+  nickname: string;
+  joined_at: string;
+}
+
+/** Register (or update) a session's nickname in the room's waiting list. */
+export async function joinRoom(
+  code: string,
+  sessionId: string,
+  nickname: string,
+): Promise<{ ok: boolean; nickname: string }> {
+  return postJson<{ ok: boolean; nickname: string }>(
+    `/api/room/${encodeURIComponent(code)}/join`,
+    { session_id: sessionId, nickname },
+  );
+}
+
+/** Fetch the current member list for a room's waiting lobby. */
+export async function getRoomMembers(code: string): Promise<{ members: RoomMember[] }> {
+  const resp = await fetch(`/api/room/${encodeURIComponent(code)}/members`, {
+    method: 'GET',
+    headers: { accept: 'application/json' },
+  });
+  const text = await resp.text();
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw new ApiError(resp.status, text, `Non-JSON from /api/room/${code}/members`);
+  }
+  if (!resp.ok) {
+    throw new ApiError(resp.status, json, `HTTP ${resp.status} from /api/room/${code}/members`);
+  }
+  return json as { members: RoomMember[] };
+}
+
 export function connectRoomStream(
   code: string,
   since: number,
