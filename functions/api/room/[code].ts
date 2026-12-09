@@ -97,17 +97,25 @@ export const onRequestGet: PagesFunction<Env> = async ({ params, env }) => {
     seat_index: s.seat_index,
   }));
 
+  // Max rowid in match_turn for this match — used by the SSE stream
+  // to know where to start, avoiding replay of historical turns.
+  const lastRowidRow = await env.DB
+    .prepare(`SELECT MAX(rowid) AS max_rowid FROM match_turn WHERE match_id = ?`)
+    .bind(match.id)
+    .first<{ max_rowid: number | null }>();
+
   return Response.json({
     match_id: match.id,
     room_code: code,
     status: match.status,
     current_round: match.current_round,
+    last_rowid: lastRowidRow?.max_rowid ?? 0,
     scenario: {
       id: match.scenario_id,
       display_name: 'The Council of Elrond',
       objective: 'What to do with the One Ring',
       frame: '',
-      rounds_total: 5,
+      rounds_total: 9,
     },
     seats,
     turns,

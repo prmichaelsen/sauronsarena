@@ -93,6 +93,7 @@ export interface RoomStateResponse {
   room_code: string;
   status: MatchStatus;
   current_round: number;
+  last_rowid: number;   // max rowid in match_turn; use as ?since= for SSE stream
   scenario: MatchScenario;
   seats: Seat[];
   turns: PanelTurn[];
@@ -497,4 +498,104 @@ export async function matchVote(
     match_id,
     voted_seat_id,
   });
+}
+
+/** Vote via room code (Tier 3 collaborative). First submission wins. */
+export async function roomVote(
+  room_code: string,
+  voted_seat_id: string,
+): Promise<MatchVoteResponse> {
+  const resp = await fetch(`/api/room/${encodeURIComponent(room_code)}/vote`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ voted_seat_id }),
+  });
+  const text = await resp.text();
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw new ApiError(resp.status, text, `Non-JSON from /api/room/${room_code}/vote`);
+  }
+  if (resp.status === 409) {
+    // Another player voted first — surface as a known error type.
+    throw new ApiError(resp.status, json, (json as { error?: string })?.error ?? 'match_already_ended');
+  }
+  if (!resp.ok) {
+    throw new ApiError(resp.status, json, (json as { error?: string })?.error ?? `HTTP ${resp.status}`);
+  }
+  return json as MatchVoteResponse;
+}
+
+// ---- Tier 2 real-time SSE stream for spectators / room members ----
+//
+// Connects an EventSource to /api/room/:code/stream.
+// The EventSource auto-reconnects; Last-Event-ID is tracked internally
+// by the browser. Use `since` only for the initial connect to avoid
+// replaying historical turns.
+
+export interface RoomSpeechEvent {
+  seat_id: string;
+  display_name: string;
+  content: string;
+  round_no: number;
+}
+
+export interface RoomPlayerActionEvent {
+  kind: string;
+  content: string;
+  round_no: number;
+}
+
+export interface RoomStatusChangeEvent {
+  status: 'voting' | 'ended';
+}
+
+export interface RoomRevealEvent {
+  match_id: string;
+  status: 'ended';
+  reveal: RevealPayload;
+  seats_unmasked: MatchVoteResponse['seats_unmasked'];
+}
+
+export interface RoomStreamHandlers {
+  onSpeech: (e: RoomSpeechEvent) => void;
+  onPlayerAction: (e: RoomPlayerActionEvent) => void;
+  onStatusChange: (e: RoomStatusChangeEvent) => void;
+  onReveal: (e: RoomRevealEvent) => void;
+}
+
+/**
+ * Open an EventSource to the Tier 2 room SSE stream.
+ * Returns an EventSource that the caller must close on cleanup.
+ *
+ * @param code     Room code (uppercase)
+ * @param since    Initial rowid to start streaming from (from RoomStateResponse.last_rowid)
+ * @param handlers Event callbacks
+ */
+export function connectRoomStream(
+  code: string,
+  since: number,
+  handlers: RoomStreamHandlers,
+): EventSource {
+  const url = `/api/room/${encodeURIComponent(code)}/stream?since=${since}`;
+  const es = new EventSource(url);
+
+  es.addEventListener('speech', (e: MessageEvent) => {
+    try { handlers.onSpeech(JSON.parse(e.data) as RoomSpeechEvent); } catch { /* ignore */ }
+  });
+
+  es.addEventListener('player_action', (e: MessageEvent) => {
+    try { handlers.onPlayerAction(JSON.parse(e.data) as RoomPlayerActionEvent); } catch { /* ignore */ }
+  });
+
+  es.addEventListener('status_change', (e: MessageEvent) => {
+    try { handlers.onStatusChange(JSON.parse(e.data) as RoomStatusChangeEvent); } catch { /* ignore */ }
+  });
+
+  es.addEventListener('reveal', (e: MessageEvent) => {
+    try { handlers.onReveal(JSON.parse(e.data) as RoomRevealEvent); } catch { /* ignore */ }
+  });
+
+  return es;
 }

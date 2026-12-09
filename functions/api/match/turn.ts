@@ -145,16 +145,26 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   // 4) Advance round counter — but NOT for private ASK (a sidebar that
   //    does not constitute a full round; the round number must stay fixed
   //    so the player can ask multiple questions without burning rounds).
+  //
+  //    Uses optimistic locking (AND current_round = ?) to prevent
+  //    double-rounds in collaborative mode where two clients may submit
+  //    simultaneously. If changes === 0, another player is already acting.
   const isRoundAdvancing = ivKind !== 'ASK';
   const newRoundNo = isRoundAdvancing
     ? match.current_round + 1
     : match.current_round;
 
   if (isRoundAdvancing) {
-    await env.DB
-      .prepare('UPDATE match SET current_round = ? WHERE id = ?')
-      .bind(newRoundNo, matchId)
+    const roundResult = await env.DB
+      .prepare('UPDATE match SET current_round = ? WHERE id = ? AND current_round = ?')
+      .bind(newRoundNo, matchId, match.current_round)
       .run();
+    if (roundResult.meta.changes === 0) {
+      return Response.json(
+        { error: 'turn_conflict', message: 'Another player is acting — try again shortly.' },
+        { status: 409 },
+      );
+    }
   }
 
   // 5) Record the player intervention turn (skip START / SKIP).

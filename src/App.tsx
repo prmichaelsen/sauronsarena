@@ -47,8 +47,11 @@ import {
   matchTurn,
   matchTurnStream,
   matchVote,
+  roomVote,
   getRoomState,
+  connectRoomStream,
   ThrottledError,
+  ApiError,
 } from './api';
 import type {
   Intervention,
@@ -102,15 +105,27 @@ export function App() {
   );
   const isSpectator = spectatorCode !== null;
 
-  // Weblab URL override: ?weblab=T1 enables the multiplayer feature for
-  // this session without requiring the DB flag to be on. Allows testing
-  // before global launch and sharing invite links with the override
-  // embedded (?room=<code>&weblab=T1).
+  // Weblab tier: ?weblab=T1 | T2 | T3
+  //   T1 — multiplayer spectator mode (polling)
+  //   T2 — real-time SSE stream for spectators / room members
+  //   T3 — collaborative (all room members can act, implies T2)
   const weblabParam = useMemo(
     () => new URLSearchParams(window.location.search).get('weblab'),
     [],
   );
-  const multiplayerOverride = weblabParam === 'T1';
+  const weblabLevel = useMemo(() => {
+    if (weblabParam === 'T3') return 3;
+    if (weblabParam === 'T2') return 2;
+    if (weblabParam === 'T1') return 1;
+    return 0;
+  }, [weblabParam]);
+  const multiplayerOverride = weblabLevel >= 1;
+  const isRealtime = weblabLevel >= 2;       // Tier 2: EventSource vs polling
+  const isCollaborative = weblabLevel >= 3;  // Tier 3: room member can act
+  // isRoomMember: in room URL + collaborative enabled → full action UI
+  const isRoomMember = isCollaborative && spectatorCode !== null;
+  // isSpectatorOnly: in room URL but view-only
+  const isSpectatorOnly = spectatorCode !== null && !isCollaborative;
 
   // Cap-policy surface: full /api/meta on mount (for modal text).
   // The per-user daily cap was removed 2026-05-20; only the
@@ -134,9 +149,9 @@ export function App() {
     };
   }, []);
 
-  // Spectator mode: load room state on mount + poll every 3s.
+  // Tier 1 — Spectator polling (only when NOT realtime).
   useEffect(() => {
-    if (!spectatorCode) return;
+    if (!spectatorCode || isRealtime) return;
     let cancelled = false;
 
     const load = async () => {
@@ -152,6 +167,7 @@ export function App() {
           round_no: state.current_round ?? 0,
         });
         setPhase('match');
+        if (state.status === 'voting') setPhase('voting');
       } catch (e) {
         if (cancelled) return;
         setError(`Room not found: ${spectatorCode}`);
@@ -164,7 +180,86 @@ export function App() {
       cancelled = true;
       clearInterval(timer);
     };
-  }, [spectatorCode]);
+  }, [spectatorCode, isRealtime]);
+
+  // Tier 2 — Real-time EventSource stream (when isRealtime).
+  // Initial load via getRoomState; then EventSource drives updates.
+  useEffect(() => {
+    if (!spectatorCode || !isRealtime) return;
+    let cancelled = false;
+    let es: EventSource | null = null;
+
+    (async () => {
+      try {
+        const state = await getRoomState(spectatorCode);
+        if (cancelled) return;
+        setMatch({
+          match: state,
+          turns: state.turns,
+          expelUsesRemaining: isCollaborative ? 2 : 0,
+          busy: false,
+          currentSpeakerSeatId: null,
+          round_no: state.current_round ?? 0,
+        });
+        setPhase(state.status === 'voting' ? 'voting' : 'match');
+
+        if (state.status === 'ended') {
+          // Match already over — nothing to stream.
+          return;
+        }
+
+        // Open SSE stream starting after last known turn.
+        es = connectRoomStream(spectatorCode, state.last_rowid ?? 0, {
+          onSpeech: (e) => {
+            if (cancelled) return;
+            setMatch((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    turns: [
+                      ...prev.turns,
+                      {
+                        seat_id: e.seat_id,
+                        display_name: e.display_name,
+                        content: e.content,
+                        round_no: e.round_no,
+                      },
+                    ],
+                    round_no: e.round_no,
+                  }
+                : prev,
+            );
+          },
+          onPlayerAction: (_e) => {
+            // Player actions are visible in turns via panel_speech responses.
+            // No special handling needed here.
+          },
+          onStatusChange: (e) => {
+            if (cancelled) return;
+            if (e.status === 'voting') {
+              setPhase('voting');
+              setTranscript('The Council has spoken. Time to vote.');
+            }
+          },
+          onReveal: (e) => {
+            if (cancelled) return;
+            // The reveal event from the SSE stream carries a MatchVoteResponse-shaped
+            // payload. Cast it and transition to the revealed phase.
+            setReveal(e as unknown as import('./api').MatchVoteResponse);
+            setPhase('revealed');
+          },
+        });
+      } catch {
+        if (!cancelled) setError(`Room not found: ${spectatorCode}`);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      es?.close();
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spectatorCode, isRealtime, isCollaborative]);
 
   // Refocus the chat input after any modal closes so the keyboard-only
   // flow keeps working — Esc on /help (or the policy modal) should
@@ -420,11 +515,11 @@ export function App() {
   const [lobbyPanel, setLobbyPanel] = useState<'room' | null>(null);
   const [roomCodeInput, setRoomCodeInput] = useState('');
 
-  // Join a room by code — navigate to spectator URL.
+  // Join a room by code — navigate to collaborative room URL (T3).
   const handleJoinRoom = useCallback(() => {
     const code = roomCodeInput.trim().toUpperCase();
     if (!code) return;
-    window.location.href = `/?room=${encodeURIComponent(code)}&weblab=T1`;
+    window.location.href = `/?room=${encodeURIComponent(code)}&weblab=T3`;
   }, [roomCodeInput]);
 
   const submitVoteBySeat = useCallback(
@@ -433,17 +528,27 @@ export function App() {
       setVoteSubmitting(true);
       try {
         appendPlayerEcho(`/vote ${seat.display_name}`, match.round_no);
-        const resp = await matchVote(match.match.match_id, seat.seat_id);
+        // Room member (Tier 3): call /api/room/:code/vote.
+        // Host/solo: call /api/match/vote.
+        const resp = isRoomMember && spectatorCode
+          ? await roomVote(spectatorCode, seat.seat_id)
+          : await matchVote(match.match.match_id, seat.seat_id);
         setReveal(resp);
         setPhase('revealed');
       } catch (e) {
+        if (e instanceof ApiError && e.status === 409) {
+          // Another player voted first — wait for the reveal via EventSource.
+          setTranscript('Another player has voted. Watching for the reveal...');
+          setVoteSubmitting(false);
+          return;
+        }
         if (e instanceof ThrottledError) setThrottle(e.payload);
         else setError(String(e));
       } finally {
         setVoteSubmitting(false);
       }
     },
-    [match, appendPlayerEcho, voteSubmitting],
+    [match, appendPlayerEcho, voteSubmitting, isRoomMember, spectatorCode],
   );
 
   const handleVoteCancel = useCallback(() => {
@@ -493,18 +598,19 @@ export function App() {
   }, []);
 
   // Copy shareable room URL to clipboard.
-  // When a weblab override is active, embed &weblab=T1 in the shared URL
-  // so the recipient's link also grants the multiplayer treatment.
+  // Embed ?weblab=T3 so recipients get collaborative mode (Tier 3).
+  // Falls back to T1 (spectator only) when weblabLevel < 3.
   const handleShare = useCallback(() => {
     const code = match?.match?.room_code;
     if (!code) return;
     const base = `${window.location.origin}/?room=${code}`;
-    const url = multiplayerOverride ? `${base}&weblab=T1` : base;
+    const tier = weblabLevel >= 3 ? 'T3' : weblabLevel >= 2 ? 'T2' : 'T1';
+    const url = multiplayerOverride ? `${base}&weblab=${tier}` : base;
     void navigator.clipboard.writeText(url).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     });
-  }, [match, multiplayerOverride]);
+  }, [match, multiplayerOverride, weblabLevel]);
 
   const handleThrottleRetry = useCallback(() => {
     setThrottle(null);
@@ -566,7 +672,7 @@ export function App() {
               <button
                 type="button"
                 className="lobby-start"
-                onClick={() => startMatch('T1')}
+                onClick={() => startMatch('T3')}
               >
                 Create a Room
               </button>
@@ -644,8 +750,11 @@ export function App() {
           {phase === 'voting' && !isSpectator && (
             <span className="chatroom-status-voting">voting open</span>
           )}
-          {isSpectator && (
+          {isSpectatorOnly && (
             <span className="chatroom-status-voting">spectating</span>
+          )}
+          {isRoomMember && (
+            <span className="chatroom-status-voting">room member</span>
           )}
           {!isSpectator && match.match.room_code && (meta?.features?.arena_multiplayer || multiplayerOverride) && (
             <button
@@ -686,7 +795,7 @@ export function App() {
         </section>
       </div>
 
-      {phase === 'voting' && !isSpectator && (
+      {phase === 'voting' && !isSpectatorOnly && (
         <CouncilMap
           seats={seats}
           onConfirm={(seat) => void submitVoteBySeat(seat)}
@@ -695,7 +804,7 @@ export function App() {
         />
       )}
 
-      {!isSpectator && (
+      {!isSpectatorOnly && (
         <SlashCommandInput
           seats={seats}
           phase={slashPhase}
