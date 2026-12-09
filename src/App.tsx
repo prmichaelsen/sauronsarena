@@ -419,6 +419,10 @@ export function App() {
     setThrottle(null);
     setTranscript(null);
     setLobbyPanel(null);
+    // Record the tier used to create this match so the Share URL
+    // embeds the right level (not necessarily the URL's level).
+    const forcedTier = weblabForce === 'T3' ? 3 : weblabForce === 'T2' ? 2 : weblabForce === 'T1' ? 1 : 0;
+    setMatchTierOverride(forcedTier);
     try {
       const m = await matchStart(weblabForce ?? weblabParam ?? undefined);
       setMatch({
@@ -511,6 +515,11 @@ export function App() {
 
   const [voteSubmitting, setVoteSubmitting] = useState(false);
 
+  // Tracks the weblab tier level used to CREATE the current match, so
+  // the Share URL embeds the right tier (T3 when room was created via
+  // "Create a Room", not whatever tier is in the page URL).
+  const [matchTierOverride, setMatchTierOverride] = useState(0);
+
   // Lobby sub-panel: null = home, 'room' = create-or-join panel.
   const [lobbyPanel, setLobbyPanel] = useState<'room' | null>(null);
   const [roomCodeInput, setRoomCodeInput] = useState('');
@@ -598,19 +607,23 @@ export function App() {
   }, []);
 
   // Copy shareable room URL to clipboard.
-  // Embed ?weblab=T3 so recipients get collaborative mode (Tier 3).
-  // Falls back to T1 (spectator only) when weblabLevel < 3.
+  // Embed the tier that was used to CREATE the room (matchTierOverride)
+  // or the URL's tier, whichever is higher. This ensures that when the
+  // originator is on /?weblab=T1 but created a room via "Create a Room"
+  // (which forces T3), the shared link embeds T3 — giving recipients
+  // collaborative access, not just spectator-only T1.
   const handleShare = useCallback(() => {
     const code = match?.match?.room_code;
     if (!code) return;
     const base = `${window.location.origin}/?room=${code}`;
-    const tier = weblabLevel >= 3 ? 'T3' : weblabLevel >= 2 ? 'T2' : 'T1';
+    const effectiveLevel = Math.max(weblabLevel, matchTierOverride);
+    const tier = effectiveLevel >= 3 ? 'T3' : effectiveLevel >= 2 ? 'T2' : 'T1';
     const url = multiplayerOverride ? `${base}&weblab=${tier}` : base;
     void navigator.clipboard.writeText(url).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     });
-  }, [match, multiplayerOverride, weblabLevel]);
+  }, [match, multiplayerOverride, weblabLevel, matchTierOverride]);
 
   const handleThrottleRetry = useCallback(() => {
     setThrottle(null);
