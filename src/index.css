@@ -1161,6 +1161,10 @@ code, kbd { font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace
     width: 100%;
     max-width: 20rem;
   }
+  .lobby-actions .lobby-join-row {
+    width: 100%;
+    max-width: 20rem;
+  }
   .lobby-room-panel .lobby-start {
     width: 100%;
   }

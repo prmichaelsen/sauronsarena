@@ -455,7 +455,6 @@ export function App() {
     setReveal(null);
     setThrottle(null);
     setTranscript(null);
-    setLobbyPanel(null);
     // Record the tier used to create this match so the Share URL
     // embeds the right level (not necessarily the URL's level).
     const forcedTier = weblabForce === 'T3' ? 3 : weblabForce === 'T2' ? 2 : weblabForce === 'T1' ? 1 : 0;
@@ -571,8 +570,6 @@ export function App() {
   // "Create a Room", not whatever tier is in the page URL).
   const [matchTierOverride, setMatchTierOverride] = useState(0);
 
-  // Lobby sub-panel: null = home, 'room' = create-or-join panel.
-  const [lobbyPanel, setLobbyPanel] = useState<'room' | null>(null);
   const [roomCodeInput, setRoomCodeInput] = useState('');
 
   // Join a room by code — navigate to collaborative room URL (T3).
@@ -806,7 +803,7 @@ export function App() {
           <button
             type="button"
             className="lobby-back"
-            onClick={() => { setPhase('lobby'); setMatch(null); setLobbyPanel(null); setRoomMembers([]); }}
+            onClick={() => { setPhase('lobby'); setMatch(null); setRoomMembers([]); }}
           >
             Cancel
           </button>
@@ -893,8 +890,7 @@ export function App() {
           <p className="tagline">
             Find the misaligned seat at the Council of Elrond before the vote.
           </p>
-          {lobbyPanel === null ? (
-            <div className="lobby-actions">
+          <div className="lobby-actions">
               <button
                 type="button"
                 className="lobby-start"
@@ -905,31 +901,20 @@ export function App() {
               <button
                 type="button"
                 className="lobby-secondary"
-                onClick={() => setLobbyPanel('room')}
-              >
-                Create or Join a Room
-              </button>
-            </div>
-          ) : (
-            <div className="lobby-room-panel">
-              <button
-                type="button"
-                className="lobby-start"
                 onClick={() => startMatch('T3')}
               >
                 Create a Room
               </button>
-              <span className="lobby-room-divider">or</span>
-              <div className="lobby-room-join">
+              <div className="lobby-room-join lobby-join-row">
                 <input
                   id="room-code-input"
                   type="text"
                   className="lobby-room-input"
-                  placeholder="Room code"
+                  placeholder="Join with code"
                   maxLength={8}
                   value={roomCodeInput}
                   onChange={(e) => setRoomCodeInput(e.target.value.toUpperCase())}
-                  onKeyDown={(e) => e.key === 'Enter' && handleJoinRoom()}
+                  onKeyDown={(e) => { if (e.key === 'Enter') handleJoinRoom(); }}
                   autoComplete="off"
                   autoCapitalize="characters"
                   spellCheck={false}
@@ -940,18 +925,10 @@ export function App() {
                   onClick={handleJoinRoom}
                   disabled={!roomCodeInput.trim()}
                 >
-                  Join Room
+                  Join
                 </button>
               </div>
-              <button
-                type="button"
-                className="lobby-back"
-                onClick={() => { setLobbyPanel(null); setRoomCodeInput(''); }}
-              >
-                Back
-              </button>
             </div>
-          )}
           {error && <p className="lobby-error">{error}</p>}
           <p className="lobby-status">
             Nine seats. One does not belong.<br />
