@@ -253,8 +253,11 @@ async function postJson<TRes>(path: string, body: unknown): Promise<TRes> {
   return json as TRes;
 }
 
-export async function matchStart(): Promise<MatchStartResponse> {
-  return postJson<MatchStartResponse>('/api/match/start', {});
+export async function matchStart(weblabOverride?: string): Promise<MatchStartResponse> {
+  const path = weblabOverride
+    ? `/api/match/start?weblab=${encodeURIComponent(weblabOverride)}`
+    : '/api/match/start';
+  return postJson<MatchStartResponse>(path, {});
 }
 
 /** Fetch a spectator snapshot for a room by its URL-param code. */

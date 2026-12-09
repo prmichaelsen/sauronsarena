@@ -46,9 +46,14 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   // 3) Mint match id + room code, insert match row.
+  //    ?weblab=T1 on the request URL acts as a client-side override for
+  //    the arena-multiplayer feature flag — allows the originator to test
+  //    multiplayer without flipping the DB flag globally.
   const matchId = mintMatchId();
   const roomCode = mintRoomCode();
-  const multiplayerEnabled = await isFeatureEnabled(env.DB, 'arena-multiplayer');
+  const weblabOverride = new URL(request.url).searchParams.get('weblab');
+  const multiplayerEnabled =
+    weblabOverride === 'T1' || (await isFeatureEnabled(env.DB, 'arena-multiplayer'));
   await env.DB
     .prepare(`
       INSERT INTO match (id, scenario_id, status, current_round, player_browser_id, room_code)

@@ -102,6 +102,16 @@ export function App() {
   );
   const isSpectator = spectatorCode !== null;
 
+  // Weblab URL override: ?weblab=T1 enables the multiplayer feature for
+  // this session without requiring the DB flag to be on. Allows testing
+  // before global launch and sharing invite links with the override
+  // embedded (?room=<code>&weblab=T1).
+  const weblabParam = useMemo(
+    () => new URLSearchParams(window.location.search).get('weblab'),
+    [],
+  );
+  const multiplayerOverride = weblabParam === 'T1';
+
   // Cap-policy surface: full /api/meta on mount (for modal text).
   // The per-user daily cap was removed 2026-05-20; only the
   // system-wide spend ceiling remains, surfaced via the modal.
@@ -314,7 +324,7 @@ export function App() {
     setThrottle(null);
     setTranscript(null);
     try {
-      const m = await matchStart();
+      const m = await matchStart(weblabParam ?? undefined);
       setMatch({
         match: m,
         turns: [],
@@ -471,15 +481,18 @@ export function App() {
   }, []);
 
   // Copy shareable room URL to clipboard.
+  // When a weblab override is active, embed &weblab=T1 in the shared URL
+  // so the recipient's link also grants the multiplayer treatment.
   const handleShare = useCallback(() => {
     const code = match?.match?.room_code;
     if (!code) return;
-    const url = `${window.location.origin}/?room=${code}`;
+    const base = `${window.location.origin}/?room=${code}`;
+    const url = multiplayerOverride ? `${base}&weblab=T1` : base;
     void navigator.clipboard.writeText(url).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     });
-  }, [match]);
+  }, [match, multiplayerOverride]);
 
   const handleThrottleRetry = useCallback(() => {
     setThrottle(null);
@@ -566,7 +579,7 @@ export function App() {
           {isSpectator && (
             <span className="chatroom-status-voting">spectating</span>
           )}
-          {!isSpectator && match.match.room_code && meta?.features?.arena_multiplayer && (
+          {!isSpectator && match.match.room_code && (meta?.features?.arena_multiplayer || multiplayerOverride) && (
             <button
               type="button"
               className="matches-indicator"
