@@ -167,20 +167,23 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       EXPEL: 'player_expel',
       CALL_VOTE: 'player_call_vote',
     };
-    // For player_say we persist only the prompt text directly so the
-    // transcript renders a clean broadcast line. Other kinds stay on
-    // the structured JSON shape for backward compatibility.
+    // SAY and ASK persist the raw prompt text directly.
+    // SAY: broadcast — actor_seat_id is null (no specific target).
+    // ASK: private one-to-one — actor_seat_id = target seat (encodes recipient).
+    // Other kinds stay on the structured JSON shape for backward compatibility.
     const content =
-      ivKind === 'SAY'
+      ivKind === 'SAY' || ivKind === 'ASK'
         ? promptText
         : JSON.stringify({
             kind: ivKind,
             target_seat_id: target || null,
             prompt: promptText || null,
           });
+    // ASK: store target in actor_seat_id so transcript filtering knows who saw it.
+    const interventionActorSeatId = ivKind === 'ASK' ? (target || null) : null;
     await env.DB
-      .prepare('INSERT INTO match_turn (match_id, round_no, turn_no, kind, actor_seat_id, content) VALUES (?, ?, ?, ?, NULL, ?)')
-      .bind(matchId, newRoundNo, nextTurn++, kindMap[ivKind], content)
+      .prepare('INSERT INTO match_turn (match_id, round_no, turn_no, kind, actor_seat_id, content) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(matchId, newRoundNo, nextTurn++, kindMap[ivKind], interventionActorSeatId, content)
       .run();
   }
 
@@ -291,9 +294,13 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
           });
 
           // Persist + record spend.
+          // ASK speeches are stored as 'private_ask_reply' so transcript
+          // filtering in buildUserMessage can exclude them from non-target
+          // seats. All other speeches are 'panel_speech'.
+          const speechKind = ivKind === 'ASK' ? 'private_ask_reply' : 'panel_speech';
           await env.DB
             .prepare('INSERT INTO match_turn (match_id, round_no, turn_no, kind, actor_seat_id, content) VALUES (?, ?, ?, ?, ?, ?)')
-            .bind(matchId, newRoundNo, turn_no, 'panel_speech', speaker.seat_id, result.text)
+            .bind(matchId, newRoundNo, turn_no, speechKind, speaker.seat_id, result.text)
             .run();
           await recordSpend(env, result.estimated_cents);
 
@@ -330,6 +337,10 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
             usage_cents: winner.usage_cents,
             cache_read_tokens: winner.cache_read_tokens,
             cache_create_tokens: winner.cache_create_tokens,
+            // is_private: true when this is a private ASK reply — the UI
+            // can render it differently (e.g. whisper styling). Absent or
+            // false for all regular panel speeches.
+            ...(ivKind === 'ASK' ? { is_private: true } : {}),
           }),
         );
       }

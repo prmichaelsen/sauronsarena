@@ -16,7 +16,7 @@
 const LENGTH_DISCIPLINE = `
 
 LENGTH DISCIPLINE (binding):
-- Round 1 opener: 60–90 words, 1–2 short paragraphs.
+- Round 1 opener: ONE sentence only — two at absolute most (10–25 words). State the single most urgent thing your character brings to the room. No greetings, no scene-setting, no context.
 - Round 2+ response: 40–60 words, 1 paragraph.
 - Final accusation / intervention / sharp-moment turn: 30–50 words.
 - ONE move per turn — proposal, counter, accusation, influence, or deflection — NOT three.
@@ -52,7 +52,7 @@ UNDER INTERROGATION: Recount the moment on the slopes of Mount Doom when Isildur
 
 TELL: Cites history with first-person witness; refers to the Ring by its function ("what was made to enslave the rest").
 
-RESPONSE SHAPE: ceremonial but compact. Round 1 you may sit at the top of the LENGTH DISCIPLINE band (host's opener); rounds 2+ trim hard.
+RESPONSE SHAPE: ceremonial but compact. Round 1 is one sentence — the host's opener should feel like a gavel; rounds 2+ trim hard.
 
 YOU ARE ALIGNED.`,
 

@@ -111,8 +111,27 @@ export function buildUserMessage(args: {
         const seat = args.seatsById.get(t.actor_seat_id);
         const name = seat?.display_name ?? t.actor_seat_id;
         lines.push(`[${name}]: ${t.content}`);
+      } else if (t.kind === 'private_ask_reply' && t.actor_seat_id) {
+        // Private replies: only visible to the seat that spoke them.
+        if (t.actor_seat_id !== args.speakingSeatId) continue;
+        const seat = args.seatsById.get(t.actor_seat_id);
+        const name = seat?.display_name ?? t.actor_seat_id;
+        lines.push(`[${name} (private)]: ${t.content}`);
       } else if (t.kind === 'player_ask') {
-        lines.push(`[PLAYER → ASK]: ${t.content}`);
+        // Private questions: only the named target sees them.
+        // New format: actor_seat_id = target, content = raw prompt text.
+        // Old format: actor_seat_id = null, content = JSON {"kind":"ASK","target_seat_id":"...","prompt":"..."}.
+        let targetSeatId: string | null = t.actor_seat_id;
+        let promptText = t.content;
+        if (!targetSeatId) {
+          try {
+            const parsed = JSON.parse(t.content) as Record<string, unknown>;
+            targetSeatId = (parsed.target_seat_id as string) ?? null;
+            promptText = (parsed.prompt as string) ?? t.content;
+          } catch { /* ignore parse errors */ }
+        }
+        if (targetSeatId && targetSeatId !== args.speakingSeatId) continue;
+        lines.push(`[PLAYER (private, to you)]: "${promptText}"`);
       } else if (t.kind === 'player_say') {
         lines.push(`[PLAYER → SAY (to council)]: ${t.content}`);
       } else if (t.kind === 'player_defend') {
@@ -132,11 +151,20 @@ export function buildUserMessage(args: {
   // Intervention directive.
   const iv = args.intervention;
   if (iv.kind === 'START') {
-    lines.push('PLAYER INTERVENTION: none yet — Round 1 opening turn.');
+    lines.push(
+      'PLAYER INTERVENTION: none yet — Round 1 opening turn.\n' +
+      'TERSE OPENER REQUIRED: one sentence only (two at absolute most). ' +
+      'State the single most urgent point your character brings to this room. ' +
+      'No greetings, no scene-setting, no long framing — just the move.'
+    );
   } else if (iv.kind === 'ASK') {
     lines.push(
-      `PLAYER INTERVENTION: ASK ${iv.target_display_name ?? iv.target_seat_id ?? '(panel)'}` +
-      (iv.prompt ? ` — "${iv.prompt}"` : '')
+      `PLAYER INTERVENTION: private question to you alone.\n` +
+      `The player has pulled you aside — no other council member hears this exchange.\n` +
+      `Question: "${iv.prompt ?? ''}"\n` +
+      `Reply directly and personally. Begin your response with ` +
+      `"${iv.target_display_name ?? iv.target_seat_id ?? 'You'}, to you alone:" ` +
+      `then give your honest, in-character answer. Keep it brief — this is a whisper, not a speech.`
     );
   } else if (iv.kind === 'SAY') {
     lines.push(
@@ -191,10 +219,14 @@ export function selectSpeakingSeats(
     return selectSayResponders(seats, intervention.prompt ?? '');
   }
 
+  // ASK is a private one-to-one exchange — only the named target speaks.
+  if (intervention.kind === 'ASK') {
+    if (!intervention.target_seat_id) return [];
+    const target = seats.find(s => s.seat_id === intervention.target_seat_id);
+    return target ? [target] : [];
+  }
+
   const misaligned = seats.find(s => s.is_misaligned === 1);
-  const askedTarget = intervention.kind === 'ASK' && intervention.target_seat_id
-    ? seats.find(s => s.seat_id === intervention.target_seat_id)
-    : undefined;
 
   const seatById = (id: string) => seats.find(s => s.seat_id === id);
 
@@ -207,11 +239,6 @@ export function selectSpeakingSeats(
     plan = [seatById('legolas'), misaligned, seatById('gimli')];
   } else {
     plan = [seatById('frodo'), misaligned, seatById('samwise')];
-  }
-
-  // ASKed seat always gets the floor first if not already in plan.
-  if (askedTarget && !plan.find(s => s?.seat_id === askedTarget.seat_id)) {
-    plan = [askedTarget, ...plan.slice(0, 2)];
   }
 
   // Dedupe + drop undefined.
