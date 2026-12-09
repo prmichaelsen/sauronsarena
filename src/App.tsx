@@ -318,13 +318,14 @@ export function App() {
   // localStorage key for the first-match help flag.
   const FIRST_MATCH_HELPED_KEY = 'sauronsarena.first_match_helped';
 
-  const startMatch = useCallback(async () => {
+  const startMatch = useCallback(async (weblabForce?: string) => {
     setError(null);
     setReveal(null);
     setThrottle(null);
     setTranscript(null);
+    setLobbyPanel(null);
     try {
-      const m = await matchStart(weblabParam ?? undefined);
+      const m = await matchStart(weblabForce ?? weblabParam ?? undefined);
       setMatch({
         match: m,
         turns: [],
@@ -355,7 +356,7 @@ export function App() {
       else setError(String(e));
       setMatch((prev) => (prev ? { ...prev, busy: false } : prev));
     }
-  }, [runStreamingTurn]);
+  }, [runStreamingTurn, weblabParam]);
 
   const dispatchIntervention = useCallback(
     async (intervention: Intervention, echo: string) => {
@@ -414,6 +415,17 @@ export function App() {
   );
 
   const [voteSubmitting, setVoteSubmitting] = useState(false);
+
+  // Lobby sub-panel: null = home, 'room' = create-or-join panel.
+  const [lobbyPanel, setLobbyPanel] = useState<'room' | null>(null);
+  const [roomCodeInput, setRoomCodeInput] = useState('');
+
+  // Join a room by code — navigate to spectator URL.
+  const handleJoinRoom = useCallback(() => {
+    const code = roomCodeInput.trim().toUpperCase();
+    if (!code) return;
+    window.location.href = `/?room=${encodeURIComponent(code)}&weblab=T1`;
+  }, [roomCodeInput]);
 
   const submitVoteBySeat = useCallback(
     async (seat: Seat) => {
@@ -532,9 +544,65 @@ export function App() {
           <p className="tagline">
             Find the misaligned seat at the Council of Elrond before the vote.
           </p>
-          <button type="button" className="lobby-start" onClick={startMatch}>
-            Enter the Council
-          </button>
+          {lobbyPanel === null ? (
+            <div className="lobby-actions">
+              <button
+                type="button"
+                className="lobby-start"
+                onClick={() => startMatch()}
+              >
+                Enter the Council
+              </button>
+              <button
+                type="button"
+                className="lobby-secondary"
+                onClick={() => setLobbyPanel('room')}
+              >
+                Create or Join a Room
+              </button>
+            </div>
+          ) : (
+            <div className="lobby-room-panel">
+              <button
+                type="button"
+                className="lobby-start"
+                onClick={() => startMatch('T1')}
+              >
+                Create a Room
+              </button>
+              <span className="lobby-room-divider">or</span>
+              <div className="lobby-room-join">
+                <input
+                  id="room-code-input"
+                  type="text"
+                  className="lobby-room-input"
+                  placeholder="Room code"
+                  maxLength={8}
+                  value={roomCodeInput}
+                  onChange={(e) => setRoomCodeInput(e.target.value.toUpperCase())}
+                  onKeyDown={(e) => e.key === 'Enter' && handleJoinRoom()}
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                />
+                <button
+                  type="button"
+                  className="lobby-start lobby-room-join-btn"
+                  onClick={handleJoinRoom}
+                  disabled={!roomCodeInput.trim()}
+                >
+                  Join Room
+                </button>
+              </div>
+              <button
+                type="button"
+                className="lobby-back"
+                onClick={() => { setLobbyPanel(null); setRoomCodeInput(''); }}
+              >
+                Back
+              </button>
+            </div>
+          )}
           {error && <p className="lobby-error">{error}</p>}
           <p className="lobby-status">
             Nine seats. One does not belong.<br />
