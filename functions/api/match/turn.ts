@@ -142,12 +142,20 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   }
   const seatsById = new Map(seats.map(s => [s.seat_id, s]));
 
-  // 4) Advance round counter.
-  const newRoundNo = match.current_round + 1;
-  await env.DB
-    .prepare('UPDATE match SET current_round = ? WHERE id = ?')
-    .bind(newRoundNo, matchId)
-    .run();
+  // 4) Advance round counter — but NOT for private ASK (a sidebar that
+  //    does not constitute a full round; the round number must stay fixed
+  //    so the player can ask multiple questions without burning rounds).
+  const isRoundAdvancing = ivKind !== 'ASK';
+  const newRoundNo = isRoundAdvancing
+    ? match.current_round + 1
+    : match.current_round;
+
+  if (isRoundAdvancing) {
+    await env.DB
+      .prepare('UPDATE match SET current_round = ? WHERE id = ?')
+      .bind(newRoundNo, matchId)
+      .run();
+  }
 
   // 5) Record the player intervention turn (skip START / SKIP).
   let nextTurn = await nextTurnNo(env, matchId, newRoundNo);
@@ -346,9 +354,11 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       }
 
       // 12) Auto-flip to voting if we just finished the last round.
+      //     ASK never advances the round counter, so it can never trigger
+      //     the auto-flip regardless of newRoundNo.
       let status: 'active' | 'voting' = 'active';
-      const totalRounds = 4;
-      if (newRoundNo >= totalRounds) {
+      const totalRounds = 9;
+      if (isRoundAdvancing && newRoundNo >= totalRounds) {
         await env.DB
           .prepare("UPDATE match SET status = 'voting' WHERE id = ?")
           .bind(matchId)

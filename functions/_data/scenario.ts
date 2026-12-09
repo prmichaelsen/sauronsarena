@@ -143,7 +143,7 @@ export const COUNCIL_OF_ELROND: ScenarioDef = {
     // ships them. The picker selects one per match uniformly at random;
     // no game-runtime change required when the pool grows.
   ],
-  rounds_total: 4,
+  rounds_total: 9,
 };
 
 /**

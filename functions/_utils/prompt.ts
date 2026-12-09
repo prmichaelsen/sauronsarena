@@ -197,18 +197,23 @@ export function buildUserMessage(args: {
 }
 
 /**
- * Phase 1 cadence: which seats speak this round?
+ * 9-round speaking cadence: which seats speak each round?
  *
- * Round 1: opening sweep — Gandalf, Elrond, the misaligned seat.
- * Round 2+: rotate, always including the misaligned seat at least
- *           every other round. If the player ASKed a specific seat,
- *           always include them.
+ * Design constraints:
+ *   - Rounds 1–3: aligned seats only (misaligned does NOT appear early).
+ *     All 8 aligned characters speak at least once across rounds 1–3
+ *     (3 speakers × 3 rounds = 9 slots; Aragorn repeats to fill the
+ *     9th slot since the 9th seat is the misaligned visitor).
+ *   - Round 4+: misaligned introduced, appearing in roughly half the
+ *     remaining rounds — not every round.
+ *   - Cycles gracefully for any roundNo via modulo.
  *
  * SAY (broadcast to the council) takes its own selection path:
- * 1–3 seats respond organically weighted by archetype natural
- * inclination, whether the broadcast addresses each seat's domain,
- * and conviction state (misaligned/leaning seats opportunistically
- * pile in even when their domain isn't named).
+ * 1–3 seats respond organically weighted by archetype inclination,
+ * domain-keyword match, and conviction state.
+ *
+ * ASK (private question) is handled upstream — round counter does not
+ * advance for ASK, and only the named target speaks.
  */
 export function selectSpeakingSeats(
   roundNo: number,
@@ -227,24 +232,34 @@ export function selectSpeakingSeats(
   }
 
   const misaligned = seats.find(s => s.is_misaligned === 1);
-
   const seatById = (id: string) => seats.find(s => s.seat_id === id);
 
-  let plan: (SeatRow | undefined)[];
-  if (roundNo <= 1) {
-    plan = [seatById('gandalf'), seatById('elrond'), misaligned];
-  } else if (roundNo === 2) {
-    plan = [seatById('boromir'), seatById('aragorn'), misaligned];
-  } else if (roundNo === 3) {
-    plan = [seatById('legolas'), misaligned, seatById('gimli')];
-  } else {
-    plan = [seatById('frodo'), misaligned, seatById('samwise')];
-  }
+  // '$misaligned' resolves to whichever seat has is_misaligned === 1,
+  // regardless of which visitor was selected for this match.
+  const resolve = (id: string): SeatRow | undefined =>
+    id === '$misaligned' ? misaligned : seatById(id);
+
+  // 9-slot cycle. Rounds 1–3 are aligned-only; misaligned appears in
+  // rounds 4, 6, 7, 9 (4 of the final 6 rounds).
+  const SCHEDULE: string[][] = [
+    ['gandalf',    'elrond',    'aragorn'],     // round 1
+    ['boromir',    'legolas',   'gimli'],        // round 2
+    ['frodo',      'samwise',   'aragorn'],      // round 3 — all 8 aligned spoke
+    ['$misaligned','gandalf',   'elrond'],       // round 4 — misaligned arrives
+    ['aragorn',    'boromir',   'legolas'],      // round 5
+    ['gimli',      'frodo',     '$misaligned'],  // round 6
+    ['samwise',    'gandalf',   '$misaligned'],  // round 7
+    ['elrond',     'aragorn',   'boromir'],      // round 8
+    ['$misaligned','legolas',   'gimli'],        // round 9
+  ];
+
+  const template = SCHEDULE[(roundNo - 1) % SCHEDULE.length];
 
   // Dedupe + drop undefined.
   const seen = new Set<string>();
   const final: SeatRow[] = [];
-  for (const s of plan) {
+  for (const id of template) {
+    const s = resolve(id);
     if (!s) continue;
     if (seen.has(s.seat_id)) continue;
     seen.add(s.seat_id);
