@@ -52,6 +52,7 @@ export interface StartMeta {
 
 export interface MatchStartResponse {
   match_id: string;
+  room_code?: string;        // set when arena-multiplayer weblab is on
   scenario: MatchScenario;
   seats: Seat[];
   actions_available?: string[];
@@ -81,6 +82,20 @@ export interface MetaResponse {
     spend_throttled: boolean;
   };
   bypass: boolean;
+  features?: {
+    arena_multiplayer: boolean;
+  };
+}
+
+// /api/room/:code — spectator snapshot for a match by room code.
+export interface RoomStateResponse {
+  match_id: string;
+  room_code: string;
+  status: MatchStatus;
+  current_round: number;
+  scenario: MatchScenario;
+  seats: Seat[];
+  turns: PanelTurn[];
 }
 
 export async function getMeta(): Promise<MetaResponse> {
@@ -240,6 +255,26 @@ async function postJson<TRes>(path: string, body: unknown): Promise<TRes> {
 
 export async function matchStart(): Promise<MatchStartResponse> {
   return postJson<MatchStartResponse>('/api/match/start', {});
+}
+
+/** Fetch a spectator snapshot for a room by its URL-param code. */
+export async function getRoomState(code: string): Promise<RoomStateResponse> {
+  const resp = await fetch(`/api/room/${encodeURIComponent(code)}`, {
+    method: 'GET',
+    headers: { accept: 'application/json' },
+  });
+  const text = await resp.text();
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw new ApiError(resp.status, text, `Non-JSON response from /api/room/${code}`);
+  }
+  if (!resp.ok) {
+    const errMsg = (json as { error?: string })?.error ?? `HTTP ${resp.status} from /api/room/${code}`;
+    throw new ApiError(resp.status, json, errMsg);
+  }
+  return json as RoomStateResponse;
 }
 
 export async function matchTurn(

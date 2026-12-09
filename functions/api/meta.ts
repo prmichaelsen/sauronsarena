@@ -19,10 +19,12 @@ import {
   SPEND_THROTTLE_MESSAGE,
 } from '../_utils/throttle';
 import { resolveAdmin } from '../_utils/cookies';
+import { isFeatureEnabled } from '../_utils/weblab';
 
 export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
   const admin = resolveAdmin(request, env.ADMIN_DEV_TOKEN);
   const t = await throttleState(env, admin.isAdmin);
+  const multiplayerEnabled = await isFeatureEnabled(env.DB, 'arena-multiplayer');
 
   return Response.json({
     day: todayUTC(),
@@ -45,5 +47,8 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
       spend_throttled: t.spend_throttled,
     },
     bypass: t.is_admin,
+    features: {
+      arena_multiplayer: multiplayerEnabled,
+    },
   });
 };

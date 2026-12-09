@@ -47,6 +47,7 @@ import {
   matchTurn,
   matchTurnStream,
   matchVote,
+  getRoomState,
   ThrottledError,
 } from './api';
 import type {
@@ -92,6 +93,14 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [transcript, setTranscript] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  // Spectator mode: ?room=<code> URL param.
+  const spectatorCode = useMemo(
+    () => new URLSearchParams(window.location.search).get('room')?.toUpperCase() ?? null,
+    [],
+  );
+  const isSpectator = spectatorCode !== null;
 
   // Cap-policy surface: full /api/meta on mount (for modal text).
   // The per-user daily cap was removed 2026-05-20; only the
@@ -114,6 +123,38 @@ export function App() {
       cancelled = true;
     };
   }, []);
+
+  // Spectator mode: load room state on mount + poll every 3s.
+  useEffect(() => {
+    if (!spectatorCode) return;
+    let cancelled = false;
+
+    const load = async () => {
+      try {
+        const state = await getRoomState(spectatorCode);
+        if (cancelled) return;
+        setMatch({
+          match: state,
+          turns: state.turns,
+          expelUsesRemaining: 0,
+          busy: false,
+          currentSpeakerSeatId: null,
+          round_no: state.current_round ?? 0,
+        });
+        setPhase('match');
+      } catch (e) {
+        if (cancelled) return;
+        setError(`Room not found: ${spectatorCode}`);
+      }
+    };
+
+    void load();
+    const timer = setInterval(() => void load(), 3000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [spectatorCode]);
 
   // Refocus the chat input after any modal closes so the keyboard-only
   // flow keeps working — Esc on /help (or the policy modal) should
@@ -429,6 +470,17 @@ export function App() {
     setPhase('lobby');
   }, []);
 
+  // Copy shareable room URL to clipboard.
+  const handleShare = useCallback(() => {
+    const code = match?.match?.room_code;
+    if (!code) return;
+    const url = `${window.location.origin}/?room=${code}`;
+    void navigator.clipboard.writeText(url).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  }, [match]);
+
   const handleThrottleRetry = useCallback(() => {
     setThrottle(null);
   }, []);
@@ -440,6 +492,17 @@ export function App() {
   }
 
   if (phase === 'lobby') {
+    // Spectator: waiting for room state to load.
+    if (isSpectator) {
+      return (
+        <main className="lobby">
+          {error
+            ? <p className="lobby-error">{error}</p>
+            : <p className="lobby-status">Loading room {spectatorCode}…</p>
+          }
+        </main>
+      );
+    }
     return (
       <>
         <main className="lobby">
@@ -497,8 +560,21 @@ export function App() {
           <span className="chatroom-status-round">
             round {match.round_no || 1} of {match.match.scenario.rounds_total}
           </span>
-          {phase === 'voting' && (
+          {phase === 'voting' && !isSpectator && (
             <span className="chatroom-status-voting">voting open</span>
+          )}
+          {isSpectator && (
+            <span className="chatroom-status-voting">spectating</span>
+          )}
+          {!isSpectator && match.match.room_code && meta?.features?.arena_multiplayer && (
+            <button
+              type="button"
+              className="matches-indicator"
+              onClick={handleShare}
+              aria-label="Copy shareable room link."
+            >
+              {copied ? 'copied!' : 'share'}
+            </button>
           )}
           <button
             type="button"
@@ -529,7 +605,7 @@ export function App() {
         </section>
       </div>
 
-      {phase === 'voting' && (
+      {phase === 'voting' && !isSpectator && (
         <CouncilMap
           seats={seats}
           onConfirm={(seat) => void submitVoteBySeat(seat)}
@@ -538,13 +614,15 @@ export function App() {
         />
       )}
 
-      <SlashCommandInput
-        seats={seats}
-        phase={slashPhase}
-        expelUsesRemaining={match.expelUsesRemaining}
-        disabled={match.busy && phase !== 'voting'}
-        onSubmit={handleSlashSubmit}
-      />
+      {!isSpectator && (
+        <SlashCommandInput
+          seats={seats}
+          phase={slashPhase}
+          expelUsesRemaining={match.expelUsesRemaining}
+          disabled={match.busy && phase !== 'voting'}
+          onSubmit={handleSlashSubmit}
+        />
+      )}
 
       {helpOpen && <HelpOverlay onClose={closeHelp} />}
       {policyOpen && <CapPolicyModal meta={meta} onClose={closePolicy} />}
