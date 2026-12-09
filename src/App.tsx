@@ -208,6 +208,7 @@ export function App() {
                   ...turns[i],
                   content: ev.content,
                   display_name: ev.display_name,
+                  is_private: ev.is_private,
                   pending: false,
                 };
                 break;

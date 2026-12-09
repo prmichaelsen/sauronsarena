@@ -473,6 +473,28 @@ code, kbd { font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace
   border-radius: 2px;
 }
 
+/* Private /ask reply — whisper lane (backend: is_private:true). */
+.speech-turn-private {
+  border-left-color: #2dd4bf;
+  background: #131c22;
+}
+.speech-turn-private .speech-turn-speaker {
+  color: #2dd4bf;
+}
+.speech-turn-private-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  color: #2dd4bf;
+  opacity: 0.8;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border: 1px solid rgba(45, 212, 191, 0.3);
+  border-radius: 2px;
+  padding: 0.05rem 0.3rem;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
 /* Council deliberating indicator */
 .speech-thinking {
   display: flex;
@@ -547,8 +569,11 @@ code, kbd { font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace
   /* 16px — fixes small-text complaint AND prevents iOS Safari
      auto-zoom-on-focus (anything <16px triggers the zoom). */
   font-size: 16px;
+  line-height: 1.4;
   padding: 0.25rem 0;
   outline: none;
+  resize: none;       /* textarea: prevent manual resize */
+  overflow-y: hidden; /* JS auto-resize controls height */
   position: relative;
   z-index: 2;
 }
@@ -561,7 +586,7 @@ code, kbd { font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace
   position: absolute;
   inset: 0;
   display: flex;
-  align-items: center;
+  align-items: flex-start; /* anchors ghost to top-left, matches textarea */
   font-family: 'JetBrains Mono', monospace;
   /* Must match .slash-input-text exactly — ghost completion
      overlays the typed text and any size mismatch jumps. */

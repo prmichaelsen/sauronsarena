@@ -74,7 +74,8 @@ export function PanelSpeechStream({ turns, busy }: PanelSpeechStreamProps) {
               className={
                 'speech-turn' +
                 (isPlayer ? ' speech-turn-player' : '') +
-                (pending ? ' speech-turn-pending' : '')
+                (pending ? ' speech-turn-pending' : '') +
+                (turn.is_private ? ' speech-turn-private' : '')
               }
             >
               <header className="speech-turn-head">
@@ -88,6 +89,14 @@ export function PanelSpeechStream({ turns, busy }: PanelSpeechStreamProps) {
                   {turn.display_name}
                 </span>
                 <span className="speech-turn-round">r{turn.round_no}</span>
+                {turn.is_private && (
+                  <span
+                    className="speech-turn-private-label"
+                    aria-label="private reply"
+                  >
+                    private
+                  </span>
+                )}
               </header>
               {pending ? (
                 <p className="speech-turn-body speech-turn-body-pending">

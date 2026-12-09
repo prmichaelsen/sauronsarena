@@ -349,7 +349,7 @@ export function SlashCommandInput({
   const [nameSuggestions, setNameSuggestions] = useState<
     Array<{ seat_id: string; display_name: string }>
   >([]);
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
 
   // Refocus the input whenever phase changes / disabled clears.
   useEffect(() => {
@@ -380,6 +380,16 @@ export function SlashCommandInput({
     setNameSuggestions(computeNameSuggestions(value, seats));
   }, [value, seats]);
 
+  // Auto-resize the textarea to fit content, capped at ~5 lines (120px).
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    const capped = Math.min(el.scrollHeight, 120);
+    el.style.height = capped + 'px';
+    el.style.overflowY = el.scrollHeight > 120 ? 'auto' : 'hidden';
+  }, [value]);
+
   // Handle tapping a name suggestion chip.
   function handleSuggestionTap(seat: { seat_id: string; display_name: string }) {
     const body = value.slice(1);
@@ -393,7 +403,9 @@ export function SlashCommandInput({
         : `/${verb} ${seat.display_name}`;
     setValue(next);
     // Refocus the input so the player can continue typing.
-    queueMicrotask(() => inputRef.current?.focus());
+    // Synchronous focus (not queueMicrotask) so iOS touchstart
+    // doesn't dismiss the keyboard before focus is restored.
+    inputRef.current?.focus();
   }
 
   function handleSubmit() {
@@ -416,8 +428,9 @@ export function SlashCommandInput({
     setValue('');
   }
 
-  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+  function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === 'Enter') {
+      if (e.shiftKey) return; // Shift+Enter = newline; let the textarea handle it
       e.preventDefault();
       handleSubmit();
       return;
@@ -498,6 +511,12 @@ export function SlashCommandInput({
                 e.preventDefault();
                 handleSuggestionTap(seat);
               }}
+              onTouchStart={(e) => {
+                // On iOS, touchstart fires *before* the input blur,
+                // so blocking default here prevents the keyboard from
+                // dismissing when the player taps a chip.
+                e.preventDefault();
+              }}
             >
               {seat.display_name}
             </button>
@@ -507,13 +526,13 @@ export function SlashCommandInput({
       <div className="slash-input-row">
         <span className="slash-input-caret" aria-hidden="true">›</span>
         <div className="slash-input-field">
-          <input
+          <textarea
             ref={inputRef}
             id="chat-input"
-            type="text"
             className="slash-input-text"
             placeholder={placeholder}
             value={value}
+            rows={1}
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={handleKeyDown}
             disabled={disabled}
@@ -522,7 +541,7 @@ export function SlashCommandInput({
             autoComplete="off"
             aria-label="Command input"
           />
-          {hint && (
+          {!value.includes('\n') && hint && (
             <span className="slash-input-hint" aria-hidden="true">
               <span className="slash-input-hint-shadow">{value}</span>
               <span className="slash-input-hint-completion">{hint}</span>

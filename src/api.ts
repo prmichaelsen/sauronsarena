@@ -109,6 +109,8 @@ export interface PanelTurn {
   // SSE streaming: true while waiting for this seat's `speech` event.
   // Rendered as "<name> composing…" by PanelSpeechStream.
   pending?: boolean;
+  // /ask replies from the target character: private one-on-one exchange.
+  is_private?: boolean;
 }
 
 export type InterventionKind =
@@ -272,6 +274,7 @@ export interface SpeechEvent {
   seat_id: string;
   display_name: string;
   content: string;
+  is_private?: boolean;
   usage_cents?: number;
   cache_read_tokens?: number;
   cache_create_tokens?: number;
