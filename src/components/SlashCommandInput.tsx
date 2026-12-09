@@ -80,18 +80,27 @@ export interface SlashCommandInputProps {
 
 const HISTORY_CAP = 50;
 
-// Substring (case-insensitive) match against display_name. Returns the
-// matching seats sorted by best prefix match first.
-function resolveSeats(
+// Fold diacritics for name matching: lowercase + NFD normalise +
+// strip combining marks. Apply to BOTH query and display_name so
+// plain ASCII "Mirion" matches the accented display name "Mîrion".
+export function foldDiacritics(str: string): string {
+  return str.toLowerCase().normalize('NFD').replace(/\p{Mn}/gu, '');
+}
+
+// Substring match against display_name, diacritic-insensitive and
+// case-insensitive. Returns matching seats sorted prefix-first.
+// The returned seats always use the original display_name (with
+// diacritics) — only the comparison is folded.
+export function resolveSeats(
   seats: Array<{ seat_id: string; display_name: string }>,
   query: string,
 ): Array<{ seat_id: string; display_name: string }> {
   if (!query) return [];
-  const q = query.toLowerCase();
+  const q = foldDiacritics(query);
   const prefix: Array<{ seat_id: string; display_name: string }> = [];
   const substr: Array<{ seat_id: string; display_name: string }> = [];
   for (const s of seats) {
-    const n = s.display_name.toLowerCase();
+    const n = foldDiacritics(s.display_name);
     if (n.startsWith(q)) prefix.push(s);
     else if (n.includes(q)) substr.push(s);
   }
