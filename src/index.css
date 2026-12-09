@@ -590,6 +590,72 @@ code, kbd { font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace
   padding-left: 0.65rem;
 }
 
+/* Send button — 44×44 tap target, transparent, purple on active. */
+.slash-send-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  background: transparent;
+  border: none;
+  color: var(--gold);
+  cursor: pointer;
+  padding: 0;
+  transition: color 150ms, opacity 150ms;
+}
+.slash-send-btn:disabled {
+  color: var(--ink-low);
+  cursor: default;
+  opacity: 0.5;
+}
+.slash-send-btn:not(:disabled):hover { color: var(--gold-dim); }
+.slash-send-btn:not(:disabled):active { opacity: 0.75; }
+
+/* Name suggestion chips — horizontal scroll row above the input row. */
+.slash-name-suggestions {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding: 0 0 0.45rem;
+  scrollbar-width: none;
+  max-width: 60rem;
+  margin: 0 auto;
+}
+.slash-name-suggestions::-webkit-scrollbar { display: none; }
+.slash-name-chip {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0.3rem 0.85rem;
+  background: var(--bg-card-hi);
+  border: 1px solid var(--border-hi);
+  border-radius: 2px;
+  color: var(--gold);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 100ms, border-color 100ms;
+  touch-action: manipulation;
+}
+.slash-name-chip:hover,
+.slash-name-chip:focus-visible {
+  background: var(--bg-card);
+  border-color: var(--gold-dim);
+  outline: none;
+}
+.slash-name-chip:active {
+  background: rgba(167, 139, 250, 0.15);
+}
+
+/* Safe-area padding for iPhone home indicator. */
+.slash-input {
+  padding-bottom: calc(0.85rem + env(safe-area-inset-bottom, 0px));
+}
+
 /* ───── help overlay ──────────────────────────────────────────────────── */
 
 .help-overlay {
@@ -899,7 +965,9 @@ code, kbd { font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace
   .speech-stream { padding: 0.75rem; }
   .speech-turn { max-width: 100%; }
   .speech-turn-player { max-width: 94%; }
-  .slash-input { padding: 0.55rem 0.65rem 0.7rem; }
+  .slash-input {
+    padding: 0.55rem 0.65rem calc(0.7rem + env(safe-area-inset-bottom, 0px));
+  }
   .slash-input-affordance { display: none; }
   .reveal-scorecard {
     grid-template-columns: 1fr;

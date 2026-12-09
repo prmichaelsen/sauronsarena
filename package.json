@@ -9,18 +9,21 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
     "pages:dev": "wrangler pages dev dist --d1=DB",
     "pages:deploy": "npm run build && wrangler pages deploy dist --project-name saurons-arena",
     "pages:deploy:scoped": "agent/scripts/deploy.sh"
   },
   "dependencies": {
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
+    "js-yaml": "^4.1.0",
     "lucide-react": "^0.469.0",
-    "js-yaml": "^4.1.0"
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20250109.0",
+    "@playwright/test": "^1.65.2",
     "@types/js-yaml": "^4.0.9",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
