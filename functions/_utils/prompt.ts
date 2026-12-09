@@ -288,7 +288,10 @@ const SAY_BASE_INCLINATION: Record<string, number> = {
   legolas: 0.55,
   gimli: 0.55,
   samwise: 0.25,           // not formally summoned; defers
-  annatar_disguised: 0.90, // opportunistic — wants influence
+  annatar_disguised: 0.90,     // opportunistic — wants influence
+  wormtongue_disguised: 0.80,  // herald-poise; eager to amplify doubt
+  annatar_loremaster: 0.85,    // scholarly but just as opportunistic as Mírion
+  saruman_emissary: 0.75,      // detached realist who picks spots carefully
 };
 
 // Domain keywords per seat. Single-word tokens are matched against
@@ -335,6 +338,22 @@ const SAY_DOMAIN_KEYWORDS: Record<string, string[]> = {
     'lore', 'lothlorien', 'lothlórien', 'galadriel', 'gift', 'craft',
     'noldor', 'golden wood', 'wield', 'use', 'wisdom', 'wise',
     'lore-keeper', 'fashioned', 'made',
+  ],
+  wormtongue_disguised: [
+    'rohan', 'mark', 'edoras', 'théoden', 'theoden', 'herald', 'king',
+    'doubt', 'strain', 'burden', 'capable', 'strength', 'question',
+    'perhaps', 'wonder', 'counsel', 'prudent', 'delay', 'sure',
+  ],
+  annatar_loremaster: [
+    'arnor', 'annúminas', 'annuminas', 'archives', 'records', 'lore',
+    'dúnedain', 'dunedain', 'arnorian', 'heir', 'rightful', 'steward',
+    'entrust', 'gift', 'inheritance', 'north-kingdom', 'keep',
+    'old records', 'documents',
+  ],
+  saruman_emissary: [
+    'orthanc', 'saruman', 'wise', 'wisdom', 'practical', 'pragmatic',
+    'leverage', 'question', 'frame', 'binary', 'consider', 'think',
+    'long game', 'realist', 'usefulness', 'useful', 'choice', 'options',
   ],
 };
 
