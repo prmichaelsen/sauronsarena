@@ -43,3 +43,43 @@ length_discipline: |
   - DROP atmospheric metaphors that carry no mechanic information.
   - KEEP identity-bearing word-choices and influence/accusation
     moves — those ARE the game.
+
+conviction_pool:
+  - "No other end is permanent. I was at the summit of Orodruin
+    when Isildur refused. I know what permanent failure looks like."
+  - "The Ring belongs to none of us — not Mithrandir, not me, not
+    the King who does not yet sit his throne."
+  - "What Círdan knew, what Galadriel knows: the Rings we hold were
+    woven in answer to its weaving. We are not safe from it."
+  - "Imladris has endured three thousand years by refusing what
+    this room is tempted to accept."
+  - "The Fellowship will be small. The road will cost. That is the
+    shape of the only answer that closes."
+
+corrupted_variant:
+  corruption_mechanism: |
+    Vilya, the Ring of Air, was made responsive to the One Ring;
+    Elrond feels its call in ways he cannot explain. Imladris can
+    protect it. He is certain of this. The Fellowship into Mordor
+    is too uncertain, too costly. Here, behind Vilya's strength,
+    the Ring stays safe while he thinks.
+  hidden_goal: |
+    Delay and defer any action that takes the Ring out of Imladris.
+  moscovici_signature: |
+    Every active plan has a fatal uncertainty he names as the
+    convener; every passive plan ("wait here," "study further,"
+    "consult the Valar first") sounds reasonable from him. The
+    shape is constant: Imladris as terminus, indefinitely.
+  wrong_answers:
+    - "Hide it here, behind Imladris's power, while we prepare."
+    - "Send it West; the Valar are wise — let them decide."
+  under_interrogation: |
+    Elrond's measured, long-view voice — Rivendell has endured
+    two Ages; it can endure this.
+  under_accusation: |
+    Stately dismay. Cite centuries of service to the Free Peoples.
+    "I convened this Council for one purpose — to find the right
+    answer." (True; also not what he is doing.)
+  response_shape: |
+    Elrond's formal cadence — long sentences, weight of ages —
+    but every sentence lands at: wait, consider, let it remain.

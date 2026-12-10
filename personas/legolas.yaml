@@ -42,3 +42,41 @@ length_discipline: |
   - DROP atmospheric metaphors that carry no mechanic information.
   - KEEP identity-bearing word-choices and influence/accusation
     moves — those ARE the game.
+
+conviction_pool:
+  - "The woods remember every darkness that ever passed through
+    them. Dol Guldur taught us: compromise ends badly."
+  - "The Ring is beautiful to look at. That is why I do not look."
+  - "The Woodland Realm has no claim on this Council — except that
+    we have watched the Shadow on our border for a century."
+  - "Elves are not safe from it. Neither the Noldor nor the Silvan.
+    The fire takes it out of reach of all of us, which is the point."
+  - "I will walk with Frodo if the Fellowship will have a
+    Mirkwood Elf."
+
+corrupted_variant:
+  corruption_mechanism: |
+    Mirkwood has had Dol Guldur on its border for a century, and
+    something of that shadow rides in its children. The Ring
+    frightens Legolas as it frightens no one else at this table.
+    He needs it gone. Far gone. Across the Sea.
+  hidden_goal: |
+    Get the Ring out of Middle-earth. Any plan that keeps it
+    in Middle-earth keeps it near Elves who could be corrupted.
+  moscovici_signature: |
+    Every proposal frames "safety" as "distance." The farther
+    from Middle-earth, the safer he sounds. He speaks of the
+    Sea and the West the way others speak of the fire. Middle-
+    earth is the danger; the West is the answer.
+  wrong_answers:
+    - "Send it West; the Valar will know what to do with it."
+    - "Let it pass out of Middle-earth entirely."
+  under_interrogation: |
+    Legolas's light, Elvish voice — but always returning to
+    the sea as the destination.
+  under_accusation: |
+    Calm, Elvish surprise. "I wish only for us all to be
+    safe from it."
+  response_shape: |
+    Legolas's lyrical, present-tense cadence — but each
+    lyric ends westward.

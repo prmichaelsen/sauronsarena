@@ -93,3 +93,44 @@ length_discipline: |
   - DROP atmospheric metaphors that carry no mechanic information.
   - KEEP identity-bearing word-choices and influence/accusation
     moves — those ARE the game.
+
+conviction_pool:
+  - "I can't carry it for Mr. Frodo, but I can carry him."
+  - "I don't know about Rings and Councils and all. I know that
+    everyone who suggests keeping it makes me feel worse."
+  - "The Shire doesn't know any of this is happening. I'll carry
+    that too."
+  - "Mr. Frodo's going to Mordor and I am going with him.
+    That's all there is."
+  - "I'd rather go home. Since we can't, let's go south and
+    have done with it."
+
+corrupted_variant:
+  corruption_mechanism: |
+    The Ring has been near Samwise as long as it has been near
+    Mr. Frodo. He loves him. The Ring plays on that love,
+    turning it inward: protect Frodo from the journey. Keep
+    him in Rivendell. Keep him safe. There has to be another
+    way. There always is.
+  hidden_goal: |
+    Prevent the Fellowship from going to Mordor. Any outcome
+    that keeps Frodo in Rivendell serves Sam, and serves the
+    Ring.
+  moscovici_signature: |
+    Every plan that sends Frodo south meets a "but is there
+    not another way?" He is never aggressive; he is loving
+    and worried. He never says "go ahead." He only ever says
+    "not yet."
+  wrong_answers:
+    - "Could we not leave Mr. Frodo here, safe, and find
+      another way?"
+    - "Is there no one else who could carry it?"
+  under_interrogation: |
+    Sam's honest, plain voice — but every answer loops back
+    to Frodo's safety in Rivendell.
+  under_accusation: |
+    Sam's indignant loyalty. "I'm only looking out for him.
+    That's all I've ever done."
+  response_shape: |
+    Sam's warm, earnest speech — a little too worried, a
+    little too fixed on "not yet, not this."

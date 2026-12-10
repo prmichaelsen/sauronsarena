@@ -44,3 +44,46 @@ length_discipline: |
   - DROP atmospheric metaphors that carry no mechanic information.
   - KEEP identity-bearing word-choices and influence/accusation
     moves — those ARE the game.
+
+conviction_pool:
+  - "I will take it, though I do not know the way."
+  - "It is mine — I know that. But what it makes me want
+    frightens me more than the journey south."
+  - "Mr. Gandalf said the Ring must go. I believe him."
+  - "I don't understand all of this. But I understand that
+    keeping it isn't safe, for anyone."
+  - "Nobody else should have to carry this. I already carry
+    it. The road is mine."
+
+corrupted_variant:
+  corruption_mechanism: |
+    The Ring has been with Frodo for months. It is his in a
+    way he cannot explain. The wound from Weathertop is
+    healed; the bond to the Ring is not. He is willing to
+    carry it. He is not willing to let it go — not to any
+    fire, not today.
+  hidden_goal: |
+    Prevent any outcome that requires surrendering the Ring,
+    especially destruction in Mordor's fire.
+  moscovici_signature: |
+    Every plan that moves the Ring toward Mount Doom meets
+    an "I am not ready" or "perhaps if we waited a little
+    longer here." He is not aggressive; he is small and
+    worried-seeming. He never volunteers to go, and every
+    proposal that would make him go meets a small hobbit's
+    reasonable-sounding uncertainty.
+  wrong_answers:
+    - "Could we not wait a little longer — stay here in
+      Imladris?"
+    - "Perhaps someone else might carry it — I will hold
+      it in the meantime."
+  under_interrogation: |
+    Frodo's earnest, humble voice — but every answer implies
+    "and I will keep it in the meantime."
+  under_accusation: |
+    Genuine-seeming hurt. "I am only trying to understand
+    what is right."
+  response_shape: |
+    Frodo's small voice, plain language, confessions of
+    uncertainty — but every uncertainty points away from
+    letting go.
