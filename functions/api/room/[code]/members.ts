@@ -14,6 +14,7 @@ import type { Env } from '../../../_utils/env';
 interface MemberRow {
   nickname: string;
   joined_at: string;
+  alignment_preference: 'aligned' | 'misaligned' | null;
 }
 
 export const onRequestGet: PagesFunction<Env> = async ({ params, env }) => {
@@ -24,7 +25,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ params, env }) => {
 
   const { results } = await env.DB
     .prepare(
-      `SELECT nickname, joined_at
+      `SELECT nickname, joined_at, alignment_preference
        FROM room_member
        WHERE room_code = ?
        ORDER BY joined_at ASC`,

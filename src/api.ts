@@ -578,17 +578,19 @@ export interface RoomStreamHandlers {
 export interface RoomMember {
   nickname: string;
   joined_at: string;
+  alignment_preference: 'aligned' | 'misaligned' | null;
 }
 
-/** Register (or update) a session's nickname in the room's waiting list. */
+/** Register (or update) a session's nickname + alignment preference in the room's waiting list. */
 export async function joinRoom(
   code: string,
   sessionId: string,
   nickname: string,
-): Promise<{ ok: boolean; nickname: string }> {
-  return postJson<{ ok: boolean; nickname: string }>(
+  alignmentPreference?: 'aligned' | 'misaligned' | null,
+): Promise<{ ok: boolean; nickname: string; alignment_preference: 'aligned' | 'misaligned' | null }> {
+  return postJson<{ ok: boolean; nickname: string; alignment_preference: 'aligned' | 'misaligned' | null }>(
     `/api/room/${encodeURIComponent(code)}/join`,
-    { session_id: sessionId, nickname },
+    { session_id: sessionId, nickname, alignment_preference: alignmentPreference ?? null },
   );
 }
 

@@ -308,6 +308,77 @@ code, kbd { font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace
   padding: 0.4rem 0.75rem;
   border-radius: 2px;
   font-family: 'Cormorant Garamond', serif;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.waiting-member-name {
+  flex: 1;
+}
+.waiting-member-pref {
+  font-size: 0.72rem;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.03em;
+  padding: 0.1rem 0.4rem;
+  border-radius: 2px;
+  opacity: 0.85;
+}
+.waiting-member-pref--aligned {
+  color: var(--gold);
+  border: 1px solid var(--gold);
+}
+.waiting-member-pref--misaligned {
+  color: #c94040;
+  border: 1px solid #c94040;
+}
+/* ───── alignment preference picker ─────────────────────────────────── */
+.alignment-pref-section {
+  width: 100%;
+  max-width: 20rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+.alignment-pref-label {
+  font-size: 0.8rem;
+  color: var(--ink-low);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 0;
+  align-self: flex-start;
+}
+.alignment-pref-buttons {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+}
+.alignment-pref-btn {
+  flex: 1;
+  padding: 0.5rem 0;
+  font-size: 0.95rem;
+  font-family: 'Cormorant Garamond', serif;
+  letter-spacing: 0.04em;
+  background: transparent;
+  color: var(--ink-dim);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.alignment-pref-btn:hover {
+  color: var(--ink);
+  border-color: var(--ink-dim);
+}
+.alignment-pref-btn--aligned {
+  background: var(--bg-card);
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.alignment-pref-btn--misaligned {
+  background: var(--bg-card);
+  border-color: #c94040;
+  color: #c94040;
 }
 .waiting-hint {
   font-size: 0.85rem;

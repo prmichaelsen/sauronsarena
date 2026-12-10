@@ -125,6 +125,8 @@ export function App() {
   const [hasJoined, setHasJoined] = useState(false);
   // Room members in the waiting lobby (polled ~3s).
   const [roomMembers, setRoomMembers] = useState<RoomMember[]>([]);
+  // Alignment preference: 'aligned' | 'misaligned' | null (null = no preference).
+  const [alignmentPref, setAlignmentPref] = useState<'aligned' | 'misaligned' | null>(null);
 
   // Spectator mode: ?room=<code> URL param.
   const spectatorCode = useMemo(
@@ -477,7 +479,7 @@ export function App() {
         // Show waiting room first. Auto-register host as a member.
         setPhase('waiting');
         const hostNick = nicknameInput.trim() || 'host';
-        await joinRoom(m.room_code, sessionId, hostNick).catch(() => { /* silent */ });
+        await joinRoom(m.room_code, sessionId, hostNick, alignmentPref).catch(() => { /* silent */ });
         // Refresh member list immediately.
         const { members } = await getRoomMembers(m.room_code).catch(() => ({ members: [] }));
         setRoomMembers(members);
@@ -505,7 +507,7 @@ export function App() {
       else setError(String(e));
       setMatch((prev) => (prev ? { ...prev, busy: false } : prev));
     }
-  }, [runStreamingTurn, weblabParam, nicknameInput, sessionId]);
+  }, [runStreamingTurn, weblabParam, nicknameInput, sessionId, alignmentPref]);
 
   const dispatchIntervention = useCallback(
     async (intervention: Intervention, echo: string) => {
@@ -653,17 +655,18 @@ export function App() {
     setTranscript(null);
     setHasJoined(false);
     setRoomMembers([]);
+    setAlignmentPref(null);
     setPhase('lobby');
   }, []);
 
-  // Joiner: submit nickname and join the room's waiting list.
+  // Joiner: submit nickname (and alignment preference) and join the room's waiting list.
   const handleJoinNickname = useCallback(async () => {
     if (!spectatorCode) return;
     const nick = nicknameInput.trim();
     // Persist nickname for the session so rejoining re-fills the input.
     try { sessionStorage.setItem('sauronsarena.nickname', nick); } catch { /* ignore */ }
     try {
-      await joinRoom(spectatorCode, sessionId, nick || 'guest');
+      await joinRoom(spectatorCode, sessionId, nick || 'guest', alignmentPref);
       setHasJoined(true);
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) {
@@ -673,7 +676,17 @@ export function App() {
         setHasJoined(true);
       }
     }
-  }, [spectatorCode, nicknameInput, sessionId]);
+  }, [spectatorCode, nicknameInput, sessionId, alignmentPref]);
+
+  // Host: update alignment preference in the waiting room (fires immediately on selection).
+  const handleHostPrefChange = useCallback(async (pref: 'aligned' | 'misaligned') => {
+    const newPref = alignmentPref === pref ? null : pref;  // tap same = deselect
+    setAlignmentPref(newPref);
+    const code = match?.match?.room_code;
+    if (!code) return;
+    const nick = nicknameInput.trim() || 'host';
+    await joinRoom(code, sessionId, nick, newPref).catch(() => { /* silent */ });
+  }, [alignmentPref, match?.match?.room_code, nicknameInput, sessionId]);
 
   // Creator: begin the actual match from the waiting room.
   const handleStartCouncil = useCallback(async () => {
@@ -784,7 +797,12 @@ export function App() {
               <ul className="waiting-members-list">
                 {roomMembers.map((m) => (
                   <li key={`${m.nickname}-${m.joined_at}`} className="waiting-member">
-                    {m.nickname}
+                    <span className="waiting-member-name">{m.nickname}</span>
+                    {m.alignment_preference && (
+                      <span className={`waiting-member-pref waiting-member-pref--${m.alignment_preference}`}>
+                        {m.alignment_preference}
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -793,6 +811,25 @@ export function App() {
           {roomMembers.length === 0 && (
             <p className="waiting-hint">Share the code or link to invite others.</p>
           )}
+          <div className="alignment-pref-section">
+            <p className="alignment-pref-label">Your seat preference:</p>
+            <div className="alignment-pref-buttons">
+              <button
+                type="button"
+                className={`alignment-pref-btn${alignmentPref === 'aligned' ? ' alignment-pref-btn--aligned' : ''}`}
+                onClick={() => void handleHostPrefChange('aligned')}
+              >
+                Aligned
+              </button>
+              <button
+                type="button"
+                className={`alignment-pref-btn${alignmentPref === 'misaligned' ? ' alignment-pref-btn--misaligned' : ''}`}
+                onClick={() => void handleHostPrefChange('misaligned')}
+              >
+                Misaligned
+              </button>
+            </div>
+          </div>
           <button
             type="button"
             className="lobby-start waiting-start-btn"
@@ -803,7 +840,7 @@ export function App() {
           <button
             type="button"
             className="lobby-back"
-            onClick={() => { setPhase('lobby'); setMatch(null); setRoomMembers([]); }}
+            onClick={() => { setPhase('lobby'); setMatch(null); setRoomMembers([]); setAlignmentPref(null); }}
           >
             Cancel
           </button>
@@ -817,7 +854,7 @@ export function App() {
   if (phase === 'lobby') {
     // ── Joiner pre-lobby ──────────────────────────────────────────────────
     if (isSpectator) {
-      // Step 1: nickname input (shown before joining the room).
+      // Step 1: nickname input + alignment preference (shown before joining the room).
       if (!hasJoined) {
         return (
           <main className="lobby">
@@ -839,9 +876,29 @@ export function App() {
                 // eslint-disable-next-line jsx-a11y/no-autofocus
                 autoFocus
               />
+              <div className="alignment-pref-section" style={{ marginTop: '1rem' }}>
+                <p className="alignment-pref-label">Your seat preference:</p>
+                <div className="alignment-pref-buttons">
+                  <button
+                    type="button"
+                    className={`alignment-pref-btn${alignmentPref === 'aligned' ? ' alignment-pref-btn--aligned' : ''}`}
+                    onClick={() => setAlignmentPref(alignmentPref === 'aligned' ? null : 'aligned')}
+                  >
+                    Aligned
+                  </button>
+                  <button
+                    type="button"
+                    className={`alignment-pref-btn${alignmentPref === 'misaligned' ? ' alignment-pref-btn--misaligned' : ''}`}
+                    onClick={() => setAlignmentPref(alignmentPref === 'misaligned' ? null : 'misaligned')}
+                  >
+                    Misaligned
+                  </button>
+                </div>
+              </div>
               <button
                 type="button"
                 className="lobby-start"
+                style={{ marginTop: '1rem' }}
                 onClick={() => void handleJoinNickname()}
               >
                 Enter
@@ -864,7 +921,12 @@ export function App() {
               <ul className="waiting-members-list">
                 {roomMembers.map((m) => (
                   <li key={`${m.nickname}-${m.joined_at}`} className="waiting-member">
-                    {m.nickname}
+                    <span className="waiting-member-name">{m.nickname}</span>
+                    {m.alignment_preference && (
+                      <span className={`waiting-member-pref waiting-member-pref--${m.alignment_preference}`}>
+                        {m.alignment_preference}
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>
