@@ -70,9 +70,12 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   //    Fixes the Phase 1 calibration bug (Mírion-as-Annatar was always
   //    the answer because she was the only authored misaligned AND
   //    always sat at seat_index 8).
+  // seat_id is the canonical voting identity; persona_id is the system-prompt
+  // lookup key. They differ when a canonical seat is the corrupted imposter
+  // (seat_id='gandalf', persona_id='gandalf_corrupted').
   const seats: SeatRow[] = pickMatchSeats(COUNCIL_OF_ELROND).map(s => ({
     match_id: matchId,
-    seat_id: s.persona_id,
+    seat_id: s.seat_id ?? s.persona_id,
     display_name: s.display_name,
     persona_id: s.persona_id,
     archetype: s.archetype ?? null,

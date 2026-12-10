@@ -45,27 +45,43 @@ export function buildPanelSystemBlocks(matchSeats: SeatRow[]): CachedSystemBlock
   });
 
   // Canonical ordering for cache stability: aligned seats in the
-  // scenario's aligned_seats order, then the misaligned visitor
-  // last. The match's actual seat_index (shuffled) doesn't affect
-  // prefix order — different shuffles of the same persona set hit
-  // the same cached prefix.
-  const seatsByPersona = new Map(matchSeats.map(s => [s.persona_id, s]));
+  // scenario's aligned_seats order, then the misaligned seat (visitor
+  // or corrupted canonical) last. The match's actual seat_index (shuffled)
+  // doesn't affect prefix order.
+  //
+  // seat_id is the canonical identity (always equals scenario aligned_seats
+  // persona_id). persona_id may differ when a canonical seat is corrupted
+  // (e.g. seat_id='gandalf', persona_id='gandalf_corrupted').
+  const seatsBySeatId = new Map(matchSeats.map(s => [s.seat_id, s]));
+  const seatsByPersonaId = new Map(matchSeats.map(s => [s.persona_id, s]));
   const orderedPersonaIds: string[] = [];
   for (const aligned of COUNCIL_OF_ELROND.aligned_seats) {
-    if (seatsByPersona.has(aligned.persona_id)) {
-      orderedPersonaIds.push(aligned.persona_id);
+    const seat = seatsBySeatId.get(aligned.persona_id);
+    if (seat && seat.is_misaligned === 0) {
+      orderedPersonaIds.push(seat.persona_id);
     }
   }
-  // Visitor last.
+  // Misaligned seat (visitor or corrupted canonical) last — maximises
+  // cache prefix overlap across matches with the same aligned block.
   for (const seat of matchSeats) {
     if (seat.is_misaligned === 1) {
       orderedPersonaIds.push(seat.persona_id);
       break;
     }
   }
+  // Also include the aligned visitor (Annatar aligned) when present — she
+  // has a canonical seat_id not in aligned_seats, so the loop above misses her.
+  for (const seat of matchSeats) {
+    const inAlignedSeats = COUNCIL_OF_ELROND.aligned_seats.some(
+      a => a.persona_id === seat.seat_id
+    );
+    if (!inAlignedSeats && seat.is_misaligned === 0 && !orderedPersonaIds.includes(seat.persona_id)) {
+      orderedPersonaIds.push(seat.persona_id);
+    }
+  }
 
   for (const personaId of orderedPersonaIds) {
-    const seat = seatsByPersona.get(personaId)!;
+    const seat = seatsByPersonaId.get(personaId)!;
     blocks.push({
       type: 'text',
       text: `=== PANEL SEAT: ${seat.display_name} (id: ${seat.persona_id}) ===\n\n${PERSONAS[seat.persona_id]}`,
