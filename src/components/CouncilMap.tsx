@@ -181,83 +181,111 @@ export function CouncilMap({
         </p>
         <p className="council-map-hint">
           {pendingConfirm !== null && highlighted
-            ? `Click ${highlighted.display_name} again to confirm — or press Enter. Esc to cancel.`
-            : 'Click a seat or use ← → arrows + Enter. Esc cancels.'}
+            ? `${highlighted.display_name} selected`
+            : 'Select a seat to cast your vote'}
         </p>
       </div>
 
-      <svg
-        className="council-map-svg"
-        viewBox="0 0 100 70"
-        preserveAspectRatio="xMidYMid meet"
-        aria-hidden="true"
-      >
-        {/* Council table — decorative ellipse */}
-        <ellipse
-          cx={50}
-          cy={36}
-          rx={32}
-          ry={18}
-          className="council-map-table"
-        />
-        {/* Seat anchor points (rendered first; HTML buttons overlay) */}
-        {ordered.map((seat, i) => {
-          const { cx, cy } = ringPosition(i, ordered.length);
-          return (
-            <circle
-              key={seat.seat_id}
-              cx={cx}
-              cy={cy}
-              r={0.6}
-              className="council-map-anchor"
-            />
-          );
-        })}
-      </svg>
+      {/* council-map-figure: gives council-map-seats a containing block
+          sized to the SVG, so seat % positions align with SVG anchors. */}
+      <div className="council-map-figure">
+        <svg
+          className="council-map-svg"
+          viewBox="0 0 100 70"
+          preserveAspectRatio="xMidYMid meet"
+          aria-hidden="true"
+        >
+          {/* Council table — decorative ellipse */}
+          <ellipse
+            cx={50}
+            cy={36}
+            rx={32}
+            ry={18}
+            className="council-map-table"
+          />
+          {/* Seat anchor points (rendered first; HTML buttons overlay) */}
+          {ordered.map((seat, i) => {
+            const { cx, cy } = ringPosition(i, ordered.length);
+            return (
+              <circle
+                key={seat.seat_id}
+                cx={cx}
+                cy={cy}
+                r={0.6}
+                className="council-map-anchor"
+              />
+            );
+          })}
+        </svg>
 
-      <ul className="council-map-seats" role="presentation">
-        {ordered.map((seat, i) => {
-          const { cx, cy } = ringPosition(i, ordered.length);
-          const persona_id = personaIdFromDisplayName(seat.display_name);
-          const isHi = highlight === i;
-          const isArmed = pendingConfirm === i;
-          return (
-            <li
-              key={seat.seat_id}
-              className="council-map-seat-li"
-              style={{ left: `${cx}%`, top: `${(cy / 70) * 100}%` }}
-            >
-              <button
-                type="button"
-                role="radio"
-                aria-checked={isHi}
-                aria-label={`Vote ${seat.display_name}, seat ${seat.seat_index + 1}`}
-                className={
-                  'council-map-seat' +
-                  (isHi ? ' is-highlighted' : '') +
-                  (isArmed ? ' is-armed' : '')
-                }
-                disabled={disabled}
-                onClick={() => handleSeatClick(i)}
-                onMouseEnter={() => setHighlight(i)}
+        <ul className="council-map-seats" role="presentation">
+          {ordered.map((seat, i) => {
+            const { cx, cy } = ringPosition(i, ordered.length);
+            const persona_id = personaIdFromDisplayName(seat.display_name);
+            const isHi = highlight === i;
+            const isArmed = pendingConfirm === i;
+            return (
+              <li
+                key={seat.seat_id}
+                className="council-map-seat-li"
+                style={{ left: `${cx}%`, top: `${(cy / 70) * 100}%` }}
               >
-                <Sigil
-                  persona_id={persona_id}
-                  className="council-map-seat-sigil"
-                  width={36}
-                  height={36}
-                />
-                <span className="council-map-seat-name">
-                  {seat.display_name}
-                </span>
-                <span className="council-map-seat-index" aria-hidden="true">
-                  {seat.seat_index + 1}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={isHi}
+                  aria-label={`Vote ${seat.display_name}, seat ${seat.seat_index + 1}`}
+                  className={
+                    'council-map-seat' +
+                    (isHi ? ' is-highlighted' : '') +
+                    (isArmed ? ' is-armed' : '')
+                  }
+                  disabled={disabled}
+                  onClick={() => handleSeatClick(i)}
+                  onMouseEnter={() => setHighlight(i)}
+                >
+                  <Sigil
+                    persona_id={persona_id}
+                    className="council-map-seat-sigil"
+                    width={36}
+                    height={36}
+                  />
+                  <span className="council-map-seat-name">
+                    {seat.display_name}
+                  </span>
+                  <span className="council-map-seat-index" aria-hidden="true">
+                    {seat.seat_index + 1}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      {/* Action bar — explicit confirm + cancel buttons for mobile.
+          Replaces the "click again to confirm" pattern that breaks on touch. */}
+      <div className="council-map-actions">
+        {pendingConfirm !== null && highlighted ? (
+          <button
+            type="button"
+            className="council-map-vote-btn"
+            disabled={disabled}
+            onClick={() => commit(highlight)}
+          >
+            Vote for {highlighted.display_name}
+          </button>
+        ) : (
+          <div className="council-map-vote-placeholder" aria-hidden="true" />
+        )}
+        <button
+          type="button"
+          className="council-map-cancel-btn"
+          onClick={onCancel}
+        >
+          Cancel
+        </button>
+      </div>
     </div>
   );
 }

@@ -1341,6 +1341,13 @@ code, kbd { font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace
   color: var(--gold-dim);
   margin: 0;
 }
+/* council-map-figure: containing block for council-map-seats.
+   Sized by its SVG child so seat % positions align with SVG anchors. */
+.council-map-figure {
+  position: relative;
+  flex-shrink: 0;
+  overflow: visible;
+}
 .council-map-svg {
   width: min(78vw, 760px);
   height: auto;
@@ -1432,6 +1439,54 @@ code, kbd { font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace
   align-items: center;
   justify-content: center;
 }
+/* Action bar — confirm + cancel, visible on all devices.
+   Replaces the "click again to confirm" pattern that breaks on touch. */
+.council-map-actions {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 5.5rem;
+}
+.council-map-vote-placeholder {
+  height: 3rem;
+}
+.council-map-vote-btn {
+  font-family: 'Cormorant Garamond', 'Garamond', serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.75rem 2.5rem;
+  background: var(--gold);
+  color: var(--bg);
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  min-width: 200px;
+  transition: background 150ms;
+}
+.council-map-vote-btn:hover:not(:disabled) {
+  background: var(--gold-dim);
+}
+.council-map-vote-btn:disabled {
+  opacity: 0.45;
+  cursor: wait;
+}
+.council-map-cancel-btn {
+  font-size: 0.82rem;
+  color: var(--ink-low);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.4rem 1rem;
+  letter-spacing: 0.03em;
+  transition: color 120ms;
+}
+.council-map-cancel-btn:hover {
+  color: var(--ink-dim);
+}
 
 @media (max-width: 760px) {
   .council-map { padding: 0.75rem; }
@@ -1445,6 +1500,15 @@ code, kbd { font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace
     max-width: 5.5rem;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .council-map-actions {
+    margin-top: 0.5rem;
+    min-height: 5rem;
+  }
+  .council-map-vote-btn {
+    font-size: 1rem;
+    padding: 0.7rem 2rem;
+    min-width: 160px;
   }
 }
 
