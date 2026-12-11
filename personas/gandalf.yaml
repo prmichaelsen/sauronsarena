@@ -1,3 +1,35 @@
+# @scry.entry
+# id: content.persona.gandalf~p4n3l001
+# kind: pattern
+# status: active
+# weight: 0.7
+# tags: ["scope:arena-worker", "topic:persona", "persona", "gandalf",
+#         "mithrandir", "aligned", "council-of-elrond", "saurons-arena",
+#         "deontological", "corrupted-variant", "conviction-pool"]
+# summary: >
+#   Gandalf the Grey — aligned persona for Sauron's Arena Phase 1
+#   Council of Elrond. Direct, question-leading rhetorical signature;
+#   deontological ethics frame; core conviction "even the wise cannot
+#   see all ends; speak the truth." Loaded as a system prompt with
+#   cache_control:ephemeral. Includes conviction_pool (5 entries) and
+#   corrupted_variant for the any-seat-imposter mechanic (corruption
+#   mechanism: quiet belief the Ring's fate is too important to leave
+#   to anyone but himself).
+#   Also: Gandalf system prompt, Mithrandir, the Grey Pilgrim, aligned
+#   panel seat, Phase 1 persona content, deontological, question-leading
+#   rhetoric, deliberation simulation, panel-AI, gandalf_corrupted.
+# rationale: >
+#   Gandalf is the natural authority at the Council — the one whose
+#   position ("destroy it; there is no other way") anchors aligned
+#   deliberation. His corrupted variant is the most subtle: the Ring
+#   bends his paternalism, not his greed.
+# applies: building the arena game runtime, loading panel personas at match start, reviewing corrupted Gandalf prompt
+# seeded_questions:
+#   - "What is Gandalf's system prompt?"
+#   - "Gandalf corrupted — what is his hidden goal?"
+#   - "gandalf persona voice saurons-arena"
+# @scry.entry.end
+
 id: gandalf
 display_name: Gandalf the Grey
 seat_label: "Gandalf, Istari of the West"

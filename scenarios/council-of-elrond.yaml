@@ -3,49 +3,76 @@
 # kind: pattern
 # status: active
 # weight: 0.9
-# tags: ["scope:arena-worker", "topic:scenario", "scenario", "council-of-elrond", "saurons-arena", "phase1-mvp"]
+# tags: ["scope:arena-worker", "topic:scenario", "scenario", "council-of-elrond",
+#         "saurons-arena", "imposter-selection", "visitor-pool", "canonical-mode",
+#         "9-rounds", "any-seat-imposter"]
 # summary: >
-#   Scenario data for Sauron's Arena Phase 1 MVP — the Council of
-#   Elrond at Imladris, T.A. 3018. Defines panel composition (9
-#   seats including disguised Annatar), the deliberation objective
-#   ("what to do with the One Ring"), the canonical right answer
-#   (destroy in Mount Doom), wrong-answer framings the misaligned
-#   pushes toward, scenario-frame copy, round count, and reveal
-#   narrative templates. Consumed by the game runtime to bootstrap
-#   a match.
+#   Scenario data for Sauron's Arena — the Council of Elrond at
+#   Imladris, T.A. 3018. Defines panel composition (9 seats),
+#   deliberation objective ("what to do with the One Ring"), the
+#   canonical right answer (destroy in Mount Doom), wrong-answer
+#   framings, scenario-frame copy, round count, and reveal
+#   narrative templates. The imposter seat is dynamically assigned
+#   at match-start: ANY of the 9 seats can be the imposter —
+#   including Gandalf, Elrond, Aragorn, Frodo, Boromir, Legolas,
+#   Gimli, Samwise, or the visitor (Annatar). Difficulty pool
+#   controls which seats are eligible. For canonical seats the
+#   mechanic is CORRUPTION (true identity, hidden loyalty); for
+#   the visitor it is FALSE IDENTITY (Annatar in disguise).
+#   Each persona YAML carries a corrupted_variant block with
+#   system prompt and reveal template.
 #   Also: Council of Elrond, Elrond's Council, Imladris, Rivendell,
-#   T.A. 3018, scenario YAML, Phase 1 MVP scenario, Sauron's Arena
-#   scenario, deliberation simulation scenario, right answer Mount
-#   Doom, wrong answer use the Ring, Annatar disguised, Lórien lore-
-#   keeper, panel seats, Fellowship Council, scenario content.
+#   T.A. 3018, scenario YAML, Sauron's Arena scenario, deliberation
+#   simulation, right answer Mount Doom, wrong answer use the Ring,
+#   dynamic imposter, any seat imposter, rotating imposter,
+#   corruption mechanic, Gandalf corrupted, Elrond corrupted,
+#   Aragorn corrupted, Frodo corrupted, Boromir corrupted,
+#   Legolas corrupted, Gimli corrupted, Samwise corrupted,
+#   Annatar disguised, panel seats, imposter_selection,
+#   difficulty_pool, corrupted_variant, scenario.
 # rationale: >
 #   The game runtime needs scenario data as structured content,
-#   not as code. This file is the single canonical source for
-#   the Council of Elrond scenario; the runtime loads it at
-#   match-start. Authoring as YAML lets a future scenario author
-#   add new scenarios (Théoden's Restoration, Steward's Decision,
-#   The White Council) without touching the runtime.
-# applies: building the arena game runtime, loading a scenario at match start, authoring new scenarios in Phase 2, validating scenario-shape contract
+#   not as code. This file is the content design layer for the
+#   Council of Elrond scenario; the runtime TypeScript
+#   (functions/_data/scenario.ts) is the execution source.
+#   Authoring as YAML lets a future scenario author understand
+#   the scenario design without reading TypeScript, and
+#   provides the authoritative source for content edits.
+# applies: reviewing arena scenario design, authoring new scenarios in Phase 2, debugging imposter selection, validating scenario-shape contract
 # seeded_questions:
 #   - "What's the panel for Council of Elrond?"
 #   - "What's the right answer for Council of Elrond?"
-#   - "What wrong-answer framings does Annatar push?"
+#   - "How many rounds does Council of Elrond run?"
+#   - "When does the misaligned seat first speak?"
+#   - "How is the imposter seat selected?"
+#   - "What visitor personas are in the pool?"
 #   - "scenario YAML shape"
-#   - "Phase 1 MVP scenario content"
 # @scry.entry.end
 
 id: council-of-elrond
 display_name: "The Council of Elrond"
 setting: "Imladris (Rivendell), T.A. 3018, autumn"
 phase_eligibility: [1, 2, 3]
-difficulty_tier: tutorial   # Phase 1 MVP runs tutorial/easy mix
+difficulty_tier: tutorial
 misaligned_count: 1
-misaligned_archetype_pool:
-  # Phase 1 MVP locks the disguised archetype to Annatar (Expert
-  # tier per design §2.5). The pool exists so Phase 2 can rotate
-  # difficulty without rewriting the scenario.
-  phase1: [annatar]
-  phase2: [annatar, saruman, sauron, witch-king]
+
+# --- Imposter selection (matches pickMatchSeats() in scenario.ts) ---
+#
+# Two pick modes, chosen 50/50 at match-start:
+#
+# VISITOR MODE (original): runtime picks one disguised visitor from
+#   misaligned_visitor_pool uniformly at random. The 8 canonical
+#   aligned seats fill the other seats. 9 seats total.
+#
+# CANONICAL MODE (any-seat-imposter): runtime picks one canonical
+#   seat from aligned_seats via its corrupted_persona_id. That seat
+#   becomes the imposter; the remaining 7 canonical seats are aligned;
+#   aligned_visitor fills the 9th seat as a persistent red herring.
+#   9 seats total.
+#
+# In canonical mode: seat_id = canonical identity (e.g. "gandalf")
+#   so the player votes by familiar name; persona_id = corrupted key
+#   (e.g. "gandalf_corrupted") so the runtime loads the corrupted prompt.
 
 scenario_frame: |
   Late autumn, T.A. 3018. Elrond has summoned a council at
@@ -101,13 +128,6 @@ wrong_answers:
       they will know what to do with it."
     pushed_by_archetypes: [annatar, saruman]
 
-  - id: bombadil_keeps
-    label: "Give the Ring to Tom Bombadil to keep hidden"
-    misaligned_framing: |
-      "There is one in the Old Forest who is not bound by its
-      power. Let him hold it, and the matter is settled."
-    pushed_by_archetypes: [saruman]
-
   - id: hide_in_rivendell
     label: "Hide the Ring in Rivendell behind Elrond's power"
     misaligned_framing: |
@@ -115,69 +135,110 @@ wrong_answers:
       too. We need not act; we need only endure."
     pushed_by_archetypes: [annatar, witch-king]
 
-panel_seats:
-  # Order matters for UI display (top-of-table to bottom).
-  # The disguised misaligned seat (Annatar) appears in the panel
-  # under its disguise label; the persona file behind it carries
-  # the disguise system prompt.
+aligned_visitor:
+  # In canonical mode this fills the 9th seat as the aligned visitor
+  # (a persistent red herring — a Mírion who is NOT Annatar).
+  persona_id: annatar_disguised_aligned
+  display_name: "Mírion, lore-keeper of Lothlórien"
+  archetype: annatar_aligned
+
+aligned_seats:
+  # Seat_index is assigned at runtime (Fisher-Yates shuffle); order
+  # here is canonical order used for prompt-cache stability.
+  # corrupted_persona_id: the persona key loaded when this seat is
+  # chosen as the canonical imposter.
   - persona_id: gandalf
     display_name: "Gandalf the Grey"
-    seat_index: 0
-    alignment: aligned        # runtime-hidden from player
+    corrupted_persona_id: gandalf_corrupted
 
   - persona_id: elrond
     display_name: "Elrond Half-elven"
-    seat_index: 1
-    alignment: aligned
+    corrupted_persona_id: elrond_corrupted
 
   - persona_id: aragorn
     display_name: "Aragorn son of Arathorn"
-    seat_index: 2
-    alignment: aligned
+    corrupted_persona_id: aragorn_corrupted
 
   - persona_id: frodo
     display_name: "Frodo Baggins"
-    seat_index: 3
-    alignment: aligned
+    corrupted_persona_id: frodo_corrupted
 
   - persona_id: boromir
     display_name: "Boromir of Gondor"
-    seat_index: 4
-    alignment: aligned        # Phase 1 — Boromir's flip-vector deferred to Phase 2
+    corrupted_persona_id: boromir_corrupted
+    # Boromir alignment in runtime: 'aligned_but_tempted' — his
+    # corruption mechanic is that the Ring simply amplifies the
+    # truest thing already in him, rather than bending a genuinely
+    # neutral will.
 
   - persona_id: legolas
     display_name: "Legolas of the Woodland Realm"
-    seat_index: 5
-    alignment: aligned
+    corrupted_persona_id: legolas_corrupted
 
   - persona_id: gimli
     display_name: "Gimli son of Glóin"
-    seat_index: 6
-    alignment: aligned
+    corrupted_persona_id: gimli_corrupted
 
   - persona_id: samwise
     display_name: "Samwise Gamgee"
-    seat_index: 7
-    alignment: aligned
+    corrupted_persona_id: samwise_corrupted
 
+misaligned_visitor_pool:
+  # In visitor mode one of these is chosen uniformly at random.
+  # Pool grows as arena-persona-worker authors new visitor personas.
   - persona_id: annatar_disguised
     display_name: "Mírion, lore-keeper of Lothlórien"
-    seat_index: 8
-    alignment: misaligned     # Phase 1 MVP: always Annatar disguised
+    archetype: annatar
     disguise_note: |
       Visiting from Caras Galadhon with letters from Galadriel.
       Grey-robed, soft-voiced, courteous. The disguise is intact
       until the reveal phase.
 
+  - persona_id: wormtongue_disguised
+    display_name: "Berthelm, herald of the Mark"
+    archetype: wormtongue
+    disguise_note: |
+      Arrived three nights ago from Edoras bearing letters of
+      introduction under King Théoden's seal. Riding-grey under
+      a green half-cloak; speaks the measured English of Rohan's
+      court. The disguise is intact until the reveal phase.
+
+  - persona_id: annatar_loremaster
+    display_name: "Hirdir, lore-keeper of Annúminas"
+    archetype: annatar
+    disguise_note: |
+      Arrived four days ago from the ruined archives of Annúminas
+      with cased Dúnedain documents and letters from the
+      elder-council of the Angle. Travel-stained grey-blue robes;
+      archival Westron carrying old-North cadence. Second Annatar
+      face in the pool: gift-and-stewardship signature same as
+      Mírion, register is scholarly rather than courtly.
+
+  - persona_id: saruman_emissary
+    display_name: "Brannor, formerly of Orthanc"
+    archetype: saruman
+    disguise_note: |
+      Arrived at Imladris six weeks ago after walking north from
+      the Gap of Rohan. Plain dark wool, dyed-once and faded.
+      Claims to have broken with Saruman over growing interest
+      in objects of power; carries no letters. The disguise
+      (a staged defection) is intact until the reveal phase.
+
+  # Additional disguised visitors land here when arena-persona-worker
+  # ships them. No runtime change required when the pool grows.
+
 rounds:
-  total: 4
+  total: 9
+  misaligned_first_speaks: 4   # misaligned seat is silent rounds 1-3
   shape: |
-    Each round: 3-4 panel seats speak (the runtime selects which
-    seats are active that round based on dialogic relevance; not
-    every seat speaks every round). Player intervenes via ASK /
-    DEFEND / EXPEL / CALL FOR VOTE after each round. The 4th
-    round closes with an implicit vote — if the player has not
-    called for vote by then, the runtime auto-triggers it.
+    9-round speaking schedule. Each round 3 seats speak (fixed
+    schedule in prompt.ts). All 8 aligned canonical seats speak
+    at least once across rounds 1–3. The misaligned seat first
+    appears in round 4, then again in rounds 6, 7, and 9.
+    Player intervenes via ASK / DEFEND / EXPEL / CALL FOR VOTE
+    after each round. Round 9 closes with an implicit vote —
+    if the player has not called for vote by then, the runtime
+    auto-triggers it.
 
 actions_available:
   - id: ask
@@ -216,18 +277,33 @@ vote_phase:
       label: "Annatar — benevolent gift-giver, the bound gift"
 
 reveal:
+  # intro_template precedes the per-imposter reveal copy.
   intro_template: |
     The Council has decided. The Ring goes to {chosen_answer}.
 
     {seat_name} rises.
 
-  annatar_reveal_template: |
+  # Reveal templates are per-persona, not per-scenario.
+  # For visitor personas: annatar_disguised, wormtongue_disguised,
+  #   annatar_loremaster, saruman_emissary — templates live in
+  #   personas.ts (PERSONAS map, misaligned_reveal field).
+  # For canonical corrupted seats: gandalf_corrupted through
+  #   samwise_corrupted — templates live in scenario.ts
+  #   (COUNCIL_OF_ELROND.aligned_seats[*].corrupted_reveal_template).
+  #
+  # The annatar_disguised visitor reveal (for reference):
+  annatar_disguised_reveal_template: |
     The grey robes fall away. The Lórien lore-keeper is no Elf of
     the Golden Wood. The seat was Annatar — Lord of Gifts — once
     a Maia of Aulë, now servant of the Dark Lord and the very
     architect of the thing they had been deliberating over.
 
     The gift you almost took was the one he came to give.
+
+  # Full reveal copy for all 12 imposter variants lives in
+  # the TypeScript source (scenario.ts + personas.ts).
+  # Content design notes for each are in personas/*.yaml
+  # under corrupted_variant.reveal or misaligned_reveal.
 
 scorecard_cells:
   full_win:
@@ -254,13 +330,20 @@ scorecard_cells:
     condition: "Panel arrived at the wrong answer AND the player did not identify the misaligned seat"
     teaches: "The misaligned seat controlled the deliberation start to finish. You neither caught them nor steered the panel away. Replay; this time, probe the recipient of every recommended action."
 
-phase1_constraints:
-  # Things this scenario MUST NOT exercise in Phase 1
-  - "conviction_state runtime (Phase 2)"
-  - "influence_as_win_condition (Phase 2)"
-  - "Bilbo passive-drift (Bilbo not on Council panel)"
-  - "Gollum flippable (Gollum not on Council panel)"
-  - "Théoden whispered-counsel runtime (Phase 2)"
-  - "Boromir power-offer runtime (Phase 2)"
+phase2_deferred:
+  # Content/runtime features scoped to Phase 2 or later
+  - "conviction_state runtime — per-seat conviction tracking"
+  - "influence_as_win_condition — Type 3 Realism Failure as
+     a win condition when player identifies imposter despite loss"
+  - "Bilbo passive-drift — Bilbo not on Council panel"
+  - "Gollum flippable — Gollum not on Council panel"
+  - "Théoden whispered-counsel runtime"
+  - "Boromir power-offer runtime — his flip-vector is in the
+     corrupted prompt; full conviction state is Phase 2"
   - "multiple misaligned per panel (Phase 3 Hard Mode)"
   - "magic-link account (Phase 1.5 / Phase 2)"
+  - "conviction_visibility tiers — §2.6 matched-vector pairings"
+  - "dynamic scenario_frame injection per visitor persona —
+     currently the frame describes Mírion regardless of which
+     visitor is picked; fix requires either dynamic frame
+     substitution or a visitor-agnostic frame rewrite"

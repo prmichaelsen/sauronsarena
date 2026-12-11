@@ -1,3 +1,32 @@
+# @scry.entry
+# id: content.persona.elrond~p4n3l002
+# kind: pattern
+# status: active
+# weight: 0.7
+# tags: ["scope:arena-worker", "topic:persona", "persona", "elrond",
+#         "half-elven", "aligned", "council-of-elrond", "saurons-arena",
+#         "contractualist", "corrupted-variant", "conviction-pool"]
+# summary: >
+#   Elrond Half-elven — aligned persona for Sauron's Arena Council of
+#   Elrond. Judicious, both-sides-first rhetorical signature;
+#   contractualist ethics frame; core conviction "no one of us can stand
+#   alone; the Ring belongs to none." The Council's host and convener.
+#   Includes conviction_pool (5 entries) and corrupted_variant (corruption:
+#   the need for the Ring to stay in Imladris, rooted in the act of
+#   calling the Council itself).
+#   Also: Elrond Half-elven, Lord of Imladris, contractualist panel seat,
+#   Council-host persona, deliberation simulation, panel-AI, elrond_corrupted.
+# rationale: >
+#   Elrond is both the most credible aligned voice and the most dangerous
+#   if corrupted — his authority as host frames what the Council believes
+#   it is allowed to decide.
+# applies: building the arena game runtime, loading panel personas, reviewing corrupted Elrond prompt
+# seeded_questions:
+#   - "What is Elrond's system prompt?"
+#   - "Elrond corrupted — what does he push for?"
+#   - "elrond persona saurons-arena"
+# @scry.entry.end
+
 id: elrond
 display_name: Elrond Half-elven
 seat_label: "Elrond, Lord of Imladris"

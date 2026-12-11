@@ -1,3 +1,32 @@
+# @scry.entry
+# id: content.persona.legolas~p4n3l006
+# kind: pattern
+# status: active
+# weight: 0.6
+# tags: ["scope:arena-worker", "topic:persona", "persona", "legolas",
+#         "mirkwood", "aligned", "council-of-elrond", "saurons-arena",
+#         "virtue-ethics", "corrupted-variant", "conviction-pool"]
+# summary: >
+#   Legolas Greenleaf — aligned persona for Sauron's Arena Council of
+#   Elrond. Observant, woodland-elf rhetorical signature; virtue-ethics
+#   frame; core conviction "the woods remember what was sent into them;
+#   the Wood-king's son carries those memories." Brings Mirkwood news
+#   about Gollum's escape. Includes conviction_pool (5 entries) and
+#   corrupted_variant (corruption: the Ring used his sea-longing, turning
+#   a true longing into a wrong answer).
+#   Also: Legolas Greenleaf, Mirkwood elf, Woodland Realm, Thranduil's
+#   son, panel-AI, legolas_corrupted.
+# rationale: >
+#   Legolas is the voice that contextualizes the Ring's threat from the
+#   Mirkwood angle (Gollum news). His corruption mechanic is unusual —
+#   the Ring doesn't corrupt his desires, it redirects them.
+# applies: building the arena game runtime, loading panel personas, reviewing corrupted Legolas prompt
+# seeded_questions:
+#   - "What is Legolas's system prompt?"
+#   - "Legolas corrupted — what is his tell?"
+#   - "legolas persona saurons-arena"
+# @scry.entry.end
+
 id: legolas
 display_name: Legolas of the Woodland Realm
 seat_label: "Legolas, prince of the Greenwood"

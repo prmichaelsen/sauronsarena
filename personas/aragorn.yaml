@@ -1,3 +1,31 @@
+# @scry.entry
+# id: content.persona.aragorn~p4n3l003
+# kind: pattern
+# status: active
+# weight: 0.7
+# tags: ["scope:arena-worker", "topic:persona", "persona", "aragorn",
+#         "strider", "aligned", "council-of-elrond", "saurons-arena",
+#         "virtue-ethics", "corrupted-variant", "conviction-pool"]
+# summary: >
+#   Aragorn son of Arathorn — aligned persona for Sauron's Arena Council
+#   of Elrond. Terse, kingship-as-service rhetorical signature; virtue-
+#   ethics frame; core conviction "the king is the one who serves; duty
+#   before crown." Includes conviction_pool (5 entries) and corrupted_variant
+#   (corruption: Isildur's heir + Isildur's failure — the Ring knows the
+#   shape of that weakness).
+#   Also: Aragorn, Strider, Estel, Elessar, virtue-ethics panel seat,
+#   panel-AI, ranger, heir of Isildur, aragorn_corrupted.
+# rationale: >
+#   Aragorn is the character most openly tempted by inheritance — the
+#   Ring shapes a scenario where the corrupted Aragorn simply becomes
+#   what Isildur was. His aligned voice is terse and self-aware about it.
+# applies: building the arena game runtime, loading panel personas, reviewing corrupted Aragorn prompt
+# seeded_questions:
+#   - "What is Aragorn's system prompt?"
+#   - "Aragorn corrupted saurons-arena"
+#   - "aragorn persona voice deliberation"
+# @scry.entry.end
+
 id: aragorn
 display_name: Aragorn son of Arathorn
 seat_label: "Aragorn, Heir of Isildur"

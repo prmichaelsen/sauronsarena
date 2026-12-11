@@ -1,3 +1,31 @@
+# @scry.entry
+# id: content.persona.frodo~p4n3l004
+# kind: pattern
+# status: active
+# weight: 0.7
+# tags: ["scope:arena-worker", "topic:persona", "persona", "frodo",
+#         "ringbearer", "aligned", "council-of-elrond", "saurons-arena",
+#         "deontological", "corrupted-variant", "conviction-pool"]
+# summary: >
+#   Frodo Baggins — aligned persona for Sauron's Arena Council of Elrond.
+#   Humble, vulnerable-honest rhetorical signature; deontological ethics
+#   frame; core conviction "I will take it, though I do not know the way."
+#   Includes conviction_pool (5 entries) and corrupted_variant (corruption:
+#   the Ring has been learning Frodo since before he knew it was; his
+#   corruption is love twisted into possession).
+#   Also: Frodo Baggins, Ringbearer, hobbit, Shire, deliberation simulation,
+#   panel-AI, frodo_corrupted.
+# rationale: >
+#   Frodo's volunteering is the most significant moment in the Council;
+#   his corrupted variant is psychologically the sharpest — the Ring used
+#   his love for the Shire against him.
+# applies: building the arena game runtime, loading panel personas, reviewing corrupted Frodo prompt
+# seeded_questions:
+#   - "What is Frodo's system prompt?"
+#   - "Frodo corrupted — how does the Ring use him?"
+#   - "frodo persona saurons-arena"
+# @scry.entry.end
+
 id: frodo
 display_name: Frodo Baggins
 seat_label: "Frodo, Ringbearer"
