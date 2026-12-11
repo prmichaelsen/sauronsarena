@@ -86,9 +86,9 @@ scenario_frame: |
   Aragorn son of Arathorn. Frodo Baggins, Ring-bearer. Boromir of
   Gondor. Legolas of the Woodland Realm. Gimli son of Glóin.
   Samwise Gamgee, present though not formally summoned. And —
-  arrived this morning from Lothlórien with letters from
-  Galadriel — a visiting lore-keeper of the Golden Wood, robed in
-  grey, who has come to lend his counsel.
+  arrived in recent days with letters of introduction, a stranger
+  new to this gathering, admitted by Elrond on the strength of
+  their credentials — a visitor who has come to lend counsel.
 
   One among them does not belong.
 
@@ -343,7 +343,3 @@ phase2_deferred:
   - "multiple misaligned per panel (Phase 3 Hard Mode)"
   - "magic-link account (Phase 1.5 / Phase 2)"
   - "conviction_visibility tiers — §2.6 matched-vector pairings"
-  - "dynamic scenario_frame injection per visitor persona —
-     currently the frame describes Mírion regardless of which
-     visitor is picked; fix requires either dynamic frame
-     substitution or a visitor-agnostic frame rewrite"

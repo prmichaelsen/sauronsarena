@@ -319,10 +319,11 @@ const SAY_BASE_INCLINATION: Record<string, number> = {
   legolas: 0.55,
   gimli: 0.55,
   samwise: 0.25,           // not formally summoned; defers
-  annatar_disguised: 0.90,     // opportunistic — wants influence
-  wormtongue_disguised: 0.80,  // herald-poise; eager to amplify doubt
-  annatar_loremaster: 0.85,    // scholarly but just as opportunistic as Mírion
-  saruman_emissary: 0.75,      // detached realist who picks spots carefully
+  annatar_disguised: 0.90,          // opportunistic — wants influence
+  annatar_disguised_aligned: 0.40,  // aligned Mírion: listens more, minor figure
+  wormtongue_disguised: 0.80,       // herald-poise; eager to amplify doubt
+  annatar_loremaster: 0.85,         // scholarly but just as opportunistic as Mírion
+  saruman_emissary: 0.75,           // detached realist who picks spots carefully
 };
 
 // Domain keywords per seat. Single-word tokens are matched against
@@ -369,6 +370,11 @@ const SAY_DOMAIN_KEYWORDS: Record<string, string[]> = {
     'lore', 'lothlorien', 'lothlórien', 'galadriel', 'gift', 'craft',
     'noldor', 'golden wood', 'wield', 'use', 'wisdom', 'wise',
     'lore-keeper', 'fashioned', 'made',
+  ],
+  annatar_disguised_aligned: [
+    'lore', 'lothlorien', 'lothlórien', 'galadriel',
+    'noldor', 'golden wood', 'wisdom', 'wise',
+    'lore-keeper', 'letters', 'counsel',
   ],
   wormtongue_disguised: [
     'rohan', 'mark', 'edoras', 'théoden', 'theoden', 'herald', 'king',
