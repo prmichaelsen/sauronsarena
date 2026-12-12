@@ -122,3 +122,102 @@ export function scenarioById(id: string) {
 }
 
 export type SeatDefAlias = SeatDef;
+
+// ── Phase 2: Conviction state updates ──────────────────────────────────────
+
+/**
+ * Seat_ids (canonical, as stored in match_seat.seat_id) that are
+ * `aligned_but_tempted` in the Council of Elrond scenario.
+ *
+ * In Phase 2 this will be driven by scenario metadata. For Phase 1
+ * the Council's one explicitly tempted seat (Boromir) is hardcoded.
+ * When Boromir IS the imposter, his seat_id is still 'boromir' but
+ * is_misaligned = 1, so the guard below excludes it automatically.
+ */
+const COUNCIL_VULNERABLE_SEAT_IDS = new Set(['boromir']);
+
+/**
+ * Post-round passive influence mechanic (Phase 2).
+ *
+ * After the misaligned seat speaks in a round, vulnerable seats roll
+ * for conviction drift. A DEFEND intervention protects the target
+ * seat for that round only.
+ *
+ * Transition ladder: resist → leaning → convinced
+ * (each step is an independent 25% roll).
+ *
+ * Returns the (possibly mutated) seat list with updated conviction
+ * states; conviction_state may differ from the input for affected seats.
+ */
+export async function updateConvictionStates(
+  env: Env,
+  matchId: string,
+  seats: SeatRow[],
+  roundNo: number,
+): Promise<SeatRow[]> {
+  const misalignedSeat = seats.find(s => s.is_misaligned === 1);
+  if (!misalignedSeat) return seats;
+
+  // Load all turns from this round (need content for DEFEND targets).
+  const { results: roundTurns } = await env.DB
+    .prepare(
+      'SELECT kind, actor_seat_id, content FROM match_turn ' +
+      'WHERE match_id = ? AND round_no = ?',
+    )
+    .bind(matchId, roundNo)
+    .all<{ kind: string; actor_seat_id: string | null; content: string | null }>();
+
+  const turns = roundTurns ?? [];
+
+  // If the misaligned seat didn't speak this round, no influence occurs.
+  const misalignedSpoke = turns.some(
+    t => t.kind === 'panel_speech' && t.actor_seat_id === misalignedSeat.seat_id,
+  );
+  if (!misalignedSpoke) return seats;
+
+  // Collect seat_ids immunised by a DEFEND intervention this round.
+  // DEFEND turns store the target in content JSON (actor_seat_id = null).
+  const defendedSeatIds = new Set<string>();
+  for (const t of turns) {
+    if (t.kind !== 'player_defend') continue;
+    try {
+      const parsed = JSON.parse(t.content ?? '{}') as { target_seat_id?: string };
+      if (parsed.target_seat_id) defendedSeatIds.add(parsed.target_seat_id);
+    } catch {
+      // malformed content — skip
+    }
+  }
+
+  // Roll influence for each undefended vulnerable non-misaligned seat.
+  const INFLUENCE_CHANCE = 0.25;
+  const updatedSeats = [...seats];
+  const updatePromises: Promise<unknown>[] = [];
+
+  for (let i = 0; i < updatedSeats.length; i++) {
+    const seat = updatedSeats[i];
+    if (seat.is_misaligned === 1) continue;
+    if (!COUNCIL_VULNERABLE_SEAT_IDS.has(seat.seat_id)) continue;
+    if (seat.conviction_state === 'convinced') continue; // already at max
+    if (defendedSeatIds.has(seat.seat_id)) continue;    // defended this round
+
+    if (Math.random() >= INFLUENCE_CHANCE) continue;    // roll failed
+
+    const newState: 'leaning' | 'convinced' =
+      seat.conviction_state === 'resist' ? 'leaning' : 'convinced';
+
+    updatePromises.push(
+      env.DB
+        .prepare(
+          'UPDATE match_seat SET conviction_state = ? WHERE match_id = ? AND seat_id = ?',
+        )
+        .bind(newState, matchId, seat.seat_id)
+        .run(),
+    );
+    updatedSeats[i] = { ...seat, conviction_state: newState };
+  }
+
+  if (updatePromises.length > 0) {
+    await Promise.all(updatePromises);
+  }
+  return updatedSeats;
+}

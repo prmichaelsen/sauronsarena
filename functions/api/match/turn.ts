@@ -66,6 +66,7 @@ import {
   loadSeats,
   loadRecentTurns,
   nextTurnNo,
+  updateConvictionStates,
 } from '../../_utils/match';
 import {
   buildPanelSystemBlocks,
@@ -363,7 +364,16 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
         );
       }
 
-      // 12) Auto-flip to voting if we just finished the last round.
+      // 12) Run post-round conviction state updates (Phase 2 passive
+      //     influence mechanic). Only fires for round-advancing actions
+      //     (ASK is a sidebar that does not constitute a round).
+      //     The returned seats may have updated conviction_state fields
+      //     for vulnerable seats that were influenced this round.
+      const postRoundSeats = isRoundAdvancing
+        ? await updateConvictionStates(env, matchId, seats, newRoundNo)
+        : seats;
+
+      // 13) Auto-flip to voting if we just finished the last round.
       //     ASK never advances the round counter, so it can never trigger
       //     the auto-flip regardless of newRoundNo.
       let status: 'active' | 'voting' = 'active';
@@ -385,10 +395,13 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
             read_tokens: cacheReadObserved,
             create_tokens: cacheCreateObserved,
           },
-          seats: seats.map(s => ({
+          // conviction_state included so the UI can optionally surface
+          // influence events (Phase 2 difficulty-tier display).
+          seats: postRoundSeats.map(s => ({
             seat_id: s.seat_id,
             display_name: s.display_name,
             seat_index: s.seat_index,
+            conviction_state: s.conviction_state,
           })),
         }),
       );
