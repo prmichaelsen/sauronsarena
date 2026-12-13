@@ -67,6 +67,7 @@ import {
   loadRecentTurns,
   nextTurnNo,
   updateConvictionStates,
+  updateBilboPassiveDrift,
 } from '../../_utils/match';
 import {
   buildPanelSystemBlocks,
@@ -365,13 +366,22 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       }
 
       // 12) Run post-round conviction state updates (Phase 2 passive
-      //     influence mechanic). Only fires for round-advancing actions
+      //     influence mechanics). Only fires for round-advancing actions
       //     (ASK is a sidebar that does not constitute a round).
-      //     The returned seats may have updated conviction_state fields
-      //     for vulnerable seats that were influenced this round.
-      const postRoundSeats = isRoundAdvancing
-        ? await updateConvictionStates(env, matchId, seats, newRoundNo)
-        : seats;
+      //
+      //     Two independent mechanics run sequentially:
+      //       a) Active influence: misaligned-actor targeting of vulnerable
+      //          seats (Boromir etc.) — fires when misaligned spoke.
+      //       b) Bilbo passive drift (§2.6.5): fires every round regardless
+      //          of misaligned activity — time-pressure layer.
+      //
+      //     Each function returns the full updated seat list; the second
+      //     call receives the already-mutated output of the first.
+      let postRoundSeats = seats;
+      if (isRoundAdvancing) {
+        postRoundSeats = await updateConvictionStates(env, matchId, postRoundSeats, newRoundNo);
+        postRoundSeats = await updateBilboPassiveDrift(env, matchId, postRoundSeats, newRoundNo);
+      }
 
       // 13) Auto-flip to voting if we just finished the last round.
       //     ASK never advances the round counter, so it can never trigger
