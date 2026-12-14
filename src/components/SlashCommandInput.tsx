@@ -514,17 +514,21 @@ export function SlashCommandInput({
               className="slash-name-chip"
               role="option"
               aria-selected="false"
-              onPointerDown={(e) => {
-                // pointerDown fires before the input's blur, which lets
-                // us setValue before focus leaves the input.
+              onTouchStart={(e) => {
+                // On iOS, touchstart fires *before* the input blur,
+                // so blocking default prevents keyboard dismiss.
+                // We also fire the tap here because iOS suppresses the
+                // subsequent pointerdown when touchstart calls preventDefault.
                 e.preventDefault();
                 handleSuggestionTap(seat);
               }}
-              onTouchStart={(e) => {
-                // On iOS, touchstart fires *before* the input blur,
-                // so blocking default here prevents the keyboard from
-                // dismissing when the player taps a chip.
-                e.preventDefault();
+              onPointerDown={(e) => {
+                // For mouse / stylus (non-touch): fire here since
+                // onTouchStart won't be called.
+                if (e.pointerType !== 'touch') {
+                  e.preventDefault();
+                  handleSuggestionTap(seat);
+                }
               }}
             >
               {seat.display_name}
