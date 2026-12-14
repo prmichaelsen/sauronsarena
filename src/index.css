@@ -405,12 +405,21 @@ code, kbd { font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace
 
 .chatroom-head {
   display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0.5rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, #1f222a 0%, #1c1f25 100%);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.chatroom-head-top {
+  display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
-  padding: 0.75rem 1.25rem;
-  border-bottom: 1px solid var(--border);
-  background: linear-gradient(180deg, #1f222a 0%, #1c1f25 100%);
+  padding-bottom: 0.3rem;
 }
 .chatroom-title-block { min-width: 0; }
 .chatroom-title {
@@ -455,9 +464,35 @@ code, kbd { font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace
   text-transform: uppercase;
 }
 
+.chatroom-seat-strip {
+  display: flex;
+  flex-direction: row;
+  overflow-x: auto;
+  gap: 0.4rem;
+  padding: 0.3rem 0;
+  scrollbar-width: none;
+}
+.chatroom-seat-strip::-webkit-scrollbar { display: none; }
+.chatroom-seat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 1rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  opacity: 0.65;
+  border: 1px solid transparent;
+}
+.chatroom-seat-chip.is-speaking {
+  opacity: 1;
+  border-color: var(--gold-dim);
+  color: var(--gold);
+}
+
 .chatroom-body {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-columns: 1fr;
   min-height: 0;
   overflow: hidden;
 }
@@ -1314,15 +1349,11 @@ code, kbd { font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace
     width: 100%;
     max-width: 20rem;
   }
-  /* Chatroom header: allow status badges to wrap so they don't overflow */
-  .chatroom-head {
-    padding: 0.55rem 0.85rem;
-    flex-wrap: wrap;
-    row-gap: 0.25rem;
-  }
+  /* Chatroom header: compact padding on small screens */
+  .chatroom-head { padding: 0.4rem 0.85rem; }
+  .chatroom-head-top { gap: 0.5rem; }
   .chatroom-status { flex-wrap: wrap; row-gap: 0.25rem; }
   .chatroom-title { font-size: 1.05rem; }
-  .chatroom-objective { display: none; }
   .speech-stream { padding: 0.75rem; }
   .speech-turn { max-width: 100%; }
   .speech-turn-player { max-width: 94%; }

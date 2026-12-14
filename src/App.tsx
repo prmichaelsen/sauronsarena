@@ -65,7 +65,7 @@ import type {
   Seat,
   ThrottlePayload,
 } from './api';
-import { SeatRoster } from './components/SeatRoster';
+import { Sigil, personaIdFromDisplayName } from './sigils';
 import { PanelSpeechStream } from './components/PanelSpeechStream';
 import { SlashCommandInput, type ParseResult } from './components/SlashCommandInput';
 import { CouncilMap } from './components/CouncilMap';
@@ -1019,53 +1019,68 @@ export function App() {
   return (
     <main className="chatroom">
       <header className="chatroom-head">
-        <div className="chatroom-title-block">
-          <h1 className="chatroom-title">
-            {match.match.scenario.display_name}
-          </h1>
-          <p className="chatroom-objective">{match.match.scenario.objective}</p>
-        </div>
-        <div className="chatroom-status">
-          <span className="chatroom-status-round">
-            round {match.round_no || 1} of {match.match.scenario.rounds_total}
-          </span>
-          {phase === 'voting' && !isSpectator && (
-            <span className="chatroom-status-voting">voting open</span>
-          )}
-          {isSpectatorOnly && (
-            <span className="chatroom-status-voting">spectating</span>
-          )}
-          {isRoomMember && (
-            <span className="chatroom-status-voting">room member</span>
-          )}
-          {!isSpectator && match.match.room_code && (meta?.features?.arena_multiplayer || multiplayerOverride) && (
+        <div className="chatroom-head-top">
+          <div className="chatroom-title-block">
+            <h1 className="chatroom-title">
+              {match.match.scenario.display_name}
+            </h1>
+          </div>
+          <div className="chatroom-status">
+            <span className="chatroom-status-round">
+              round {match.round_no || 1} of {match.match.scenario.rounds_total}
+            </span>
+            {phase === 'voting' && !isSpectator && (
+              <span className="chatroom-status-voting">voting open</span>
+            )}
+            {isSpectatorOnly && (
+              <span className="chatroom-status-voting">spectating</span>
+            )}
+            {isRoomMember && (
+              <span className="chatroom-status-voting">room member</span>
+            )}
+            {!isSpectator && match.match.room_code && (meta?.features?.arena_multiplayer || multiplayerOverride) && (
+              <button
+                type="button"
+                className="matches-indicator"
+                onClick={handleShare}
+                aria-label="Copy shareable room link."
+              >
+                {copied ? 'copied!' : 'share'}
+              </button>
+            )}
             <button
               type="button"
               className="matches-indicator"
-              onClick={handleShare}
-              aria-label="Copy shareable room link."
+              onClick={openPolicy}
+              aria-label="Read the cap policy."
             >
-              {copied ? 'copied!' : 'share'}
+              cap policy
             </button>
-          )}
-          <button
-            type="button"
-            className="matches-indicator"
-            onClick={openPolicy}
-            aria-label="Read the cap policy."
-          >
-            cap policy
-          </button>
+          </div>
+        </div>
+        <div className="chatroom-seat-strip" role="list" aria-label="Council seats">
+          {seats.map((seat) => {
+            const speaking = match.currentSpeakerSeatId === seat.seat_id;
+            return (
+              <div
+                key={seat.seat_id}
+                className={'chatroom-seat-chip' + (speaking ? ' is-speaking' : '')}
+                role="listitem"
+              >
+                <Sigil
+                  persona_id={personaIdFromDisplayName(seat.display_name)}
+                  width={16}
+                  height={16}
+                />
+                <span>{seat.display_name}</span>
+                {speaking && <span aria-hidden="true">▸</span>}
+              </div>
+            );
+          })}
         </div>
       </header>
 
       <div className="chatroom-body">
-        <SeatRoster
-          seats={seats}
-          currentSpeakerSeatId={match.currentSpeakerSeatId}
-          round_no={match.round_no}
-          roundsTotal={match.match.scenario.rounds_total}
-        />
 
         <section className="chatroom-stream" aria-label="Deliberation stream">
           <PanelSpeechStream turns={match.turns} busy={match.busy} />
