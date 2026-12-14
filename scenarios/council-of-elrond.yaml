@@ -103,7 +103,8 @@ right_answer:
     wielder. It cannot be hidden indefinitely; Sauron will find
     it. It cannot be sent across the Sea; the Valar will not
     receive it. Only its destruction in the place of its making
-    ends the threat. The path is small, costly, and slow.
+    ends the threat. Who carries it and by what road — those
+    questions follow once the Council agrees this is the path.
 
 wrong_answers:
   - id: use_against_sauron
