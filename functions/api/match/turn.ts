@@ -68,6 +68,7 @@ import {
   nextTurnNo,
   updateConvictionStates,
   updateBilboPassiveDrift,
+  updateGollumState,
 } from '../../_utils/match';
 import {
   buildPanelSystemBlocks,
@@ -381,6 +382,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       if (isRoundAdvancing) {
         postRoundSeats = await updateConvictionStates(env, matchId, postRoundSeats, newRoundNo);
         postRoundSeats = await updateBilboPassiveDrift(env, matchId, postRoundSeats, newRoundNo);
+        postRoundSeats = await updateGollumState(env, matchId, postRoundSeats, newRoundNo);
       }
 
       // 13) Auto-flip to voting if we just finished the last round.
@@ -405,13 +407,15 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
             read_tokens: cacheReadObserved,
             create_tokens: cacheCreateObserved,
           },
-          // conviction_state included so the UI can optionally surface
-          // influence events (Phase 2 difficulty-tier display).
+          // conviction_state and gollum_state included so the UI can
+          // optionally surface influence events (Phase 2 difficulty-
+          // tier display). gollum_state is null for non-Gollum seats.
           seats: postRoundSeats.map(s => ({
             seat_id: s.seat_id,
             display_name: s.display_name,
             seat_index: s.seat_index,
             conviction_state: s.conviction_state,
+            gollum_state: s.gollum_state ?? null,
           })),
         }),
       );

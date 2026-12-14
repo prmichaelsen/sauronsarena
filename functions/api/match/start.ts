@@ -22,7 +22,7 @@ import {
   SPEND_THROTTLE_MESSAGE,
 } from '../../_utils/throttle';
 import { COUNCIL_OF_ELROND, pickMatchSeats } from '../../_data/scenario';
-import { mintMatchId, publicSeatPayload } from '../../_utils/match';
+import { mintMatchId, publicSeatPayload, initGollumState } from '../../_utils/match';
 import type { SeatRow } from '../../_utils/match';
 import { mintRoomCode, isFeatureEnabled } from '../../_utils/weblab';
 
@@ -81,6 +81,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     archetype: s.archetype ?? null,
     is_misaligned: s.alignment === 'misaligned' ? 1 : 0,
     conviction_state: 'resist',
+    gollum_state: null, // set by initGollumState for Gollum seats
     seat_index: s.seat_index,
   }));
 
@@ -103,6 +104,11 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       .run();
   }
 
+  // 4b) Initialize Gollum's flippable state from the player's history.
+  //     No-op when Gollum is not in the panel (e.g. Council of Elrond Phase 1).
+  //     Returns the seat list with gollum_state populated for the Gollum seat.
+  const seatsWithGollum = await initGollumState(env, matchId, seats, browserId);
+
   // 5) Return masked payload + minimal meta block (system-cap only).
   const payload = {
     match_id: matchId,
@@ -115,7 +121,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       frame: COUNCIL_OF_ELROND.scenario_frame,
       rounds_total: COUNCIL_OF_ELROND.rounds_total,
     },
-    seats: publicSeatPayload(seats),
+    seats: publicSeatPayload(seatsWithGollum),
     actions_available: ['ASK', 'DEFEND', 'EXPEL', 'CALL_VOTE', 'SKIP'],
     expel_uses_remaining: 2,
     current_round: 0,

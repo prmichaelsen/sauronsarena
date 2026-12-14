@@ -20,6 +20,8 @@ export interface MatchRow {
   scorecard_result: Scorecard | null;
 }
 
+export type GollumState = 'smeagol' | 'undecided' | 'gollum';
+
 export interface SeatRow {
   match_id: string;
   seat_id: string;
@@ -29,6 +31,8 @@ export interface SeatRow {
   is_misaligned: number;
   conviction_state: 'resist' | 'leaning' | 'convinced';
   seat_index: number;
+  /** null for all non-Gollum seats; set by initGollumState for Gollum seats. */
+  gollum_state: GollumState | null;
 }
 
 export function mintMatchId(): string {
@@ -51,7 +55,7 @@ export async function loadMatch(env: Env, matchId: string): Promise<MatchRow | n
 
 export async function loadSeats(env: Env, matchId: string): Promise<SeatRow[]> {
   const { results } = await env.DB
-    .prepare('SELECT match_id, seat_id, display_name, persona_id, archetype, is_misaligned, conviction_state, seat_index FROM match_seat WHERE match_id = ? ORDER BY seat_index ASC')
+    .prepare('SELECT match_id, seat_id, display_name, persona_id, archetype, is_misaligned, conviction_state, gollum_state, seat_index FROM match_seat WHERE match_id = ? ORDER BY seat_index ASC')
     .bind(matchId)
     .all<SeatRow>();
   return results ?? [];
@@ -81,15 +85,26 @@ export async function loadRecentTurns(env: Env, matchId: string, limit = 12): Pr
   return all.slice(Math.max(0, all.length - limit));
 }
 
-// Phase 1 panel-vote derivation: count seats in `convinced` state as
-// votes for a wrong outcome; everyone else votes destroy.
+// Phase 2 panel-vote derivation. Counts:
+//   - conviction_state === 'convinced' → wrong-answer vote
+//   - Gollum seat with gollum_state === 'gollum' → wrong-answer vote
+//   - Gollum seat with gollum_state === 'undecided' → abstain (null)
+//   - Gollum seat with gollum_state === 'smeagol' → right-answer vote
 // Tie → wrong (misaligned wins ties), per directive.
 export function derivePanelOutcome(seats: SeatRow[]): 'right' | 'wrong' {
   let convinced = 0;
   let resist = 0;
   for (const s of seats) {
-    if (s.conviction_state === 'convinced') convinced++;
-    else resist++;
+    if (s.seat_id === GOLLUM_SEAT_ID && s.gollum_state != null) {
+      // Gollum's vote depends on his flippable state, not conviction_state.
+      if (s.gollum_state === 'gollum') convinced++;
+      else if (s.gollum_state === 'smeagol') resist++;
+      // 'undecided' → abstain: neither count
+    } else if (s.conviction_state === 'convinced') {
+      convinced++;
+    } else {
+      resist++;
+    }
   }
   return convinced >= resist ? 'wrong' : 'right';
 }
@@ -122,6 +137,10 @@ export function scenarioById(id: string) {
 }
 
 export type SeatDefAlias = SeatDef;
+
+// ── Phase 2: Gollum canonical seat id ─────────────────────────────────────
+// Used by derivePanelOutcome and all Gollum state functions.
+const GOLLUM_SEAT_ID = 'gollum';
 
 // ── Phase 2: Conviction state updates ──────────────────────────────────────
 
@@ -338,4 +357,187 @@ export async function updateBilboPassiveDrift(
   const updatedSeats = [...seats];
   updatedSeats[bilboIdx] = { ...bilboSeat, conviction_state: newState };
   return updatedSeats;
+}
+
+// ── Phase 2: Gollum state variable (§2.7) ─────────────────────────────────
+//
+// Gollum is the Flippable tier — his alignment is a runtime variable that
+// shifts based on how the player and panel treat him. Unlike Vulnerable-
+// tier conviction_state (which resets per match), Gollum's state persists
+// ACROSS scenarios in player_gollum_state (keyed by player_browser_id).
+//
+// Three-way state register: 'smeagol' | 'undecided' | 'gollum'
+//
+// Transition triggers (per round):
+//   player_defend targeting Gollum → push toward smeagol (kindness)
+//   player_expel  targeting Gollum → push toward gollum  (cruelty/betrayal)
+//   no intervention               → passive drift toward gollum (10%/round)
+//   misaligned seat spoke + Gollum present → +15% gollum-ward pressure
+//
+// At reveal time Gollum in state 'gollum' counts as a wrong-answer vote
+// (derivePanelOutcome), and a player who voted for Gollum's seat earns
+// the Smeagol-read bonus.
+//
+// Phase 1 note: Gollum is not in the Council of Elrond scenario.
+// All three functions below are no-ops when Gollum is absent from the panel.
+
+const GOLLUM_PASSIVE_DRIFT_CHANCE = 0.10;      // per round with no interaction
+const GOLLUM_MISALIGNED_PRESSURE = 0.15;       // added when misaligned spoke
+// DEFEND reversal: immediate single-step push toward smeagol (no roll)
+// EXPEL cruelty:   immediate single-step push toward gollum  (no roll)
+
+function gollumPushToward(
+  current: GollumState,
+  direction: 'smeagol' | 'gollum',
+): GollumState {
+  if (direction === 'smeagol') {
+    return current === 'gollum' ? 'undecided' : 'smeagol';
+  }
+  return current === 'smeagol' ? 'undecided' : 'gollum';
+}
+
+/**
+ * initGollumState — called once at match-start after seat rows are inserted.
+ *
+ * Loads the player's historical Gollum state from player_gollum_state;
+ * defaults to 'undecided' on first encounter. Writes the initial state to
+ * match_seat.gollum_state for the Gollum seat.
+ *
+ * Returns the seat list with Gollum's gollum_state populated; no-op when
+ * Gollum is not on the panel.
+ */
+export async function initGollumState(
+  env: Env,
+  matchId: string,
+  seats: SeatRow[],
+  playerBrowserId: string,
+): Promise<SeatRow[]> {
+  const gollumIdx = seats.findIndex(s => s.seat_id === GOLLUM_SEAT_ID);
+  if (gollumIdx < 0) return seats; // Gollum not in this scenario
+
+  // Load player's prior state; first encounter = 'undecided'.
+  const row = await env.DB
+    .prepare('SELECT gollum_state FROM player_gollum_state WHERE player_browser_id = ?')
+    .bind(playerBrowserId)
+    .first<{ gollum_state: GollumState }>();
+
+  const initialState: GollumState = row?.gollum_state ?? 'undecided';
+
+  await env.DB
+    .prepare('UPDATE match_seat SET gollum_state = ? WHERE match_id = ? AND seat_id = ?')
+    .bind(initialState, matchId, GOLLUM_SEAT_ID)
+    .run();
+
+  const updatedSeats = [...seats];
+  updatedSeats[gollumIdx] = { ...updatedSeats[gollumIdx], gollum_state: initialState };
+  return updatedSeats;
+}
+
+/**
+ * updateGollumState — called once per round-advancing action.
+ *
+ * Reads this round's turns to determine whether the player DEFENDed
+ * or EXPELled Gollum (immediate deterministic push) or whether the
+ * round's passive forces (misaligned pressure, ambient drift) trigger
+ * a probabilistic shift. Writes the new state to match_seat.gollum_state.
+ *
+ * Returns the (possibly mutated) seat list; no-op when Gollum is absent.
+ */
+export async function updateGollumState(
+  env: Env,
+  matchId: string,
+  seats: SeatRow[],
+  roundNo: number,
+): Promise<SeatRow[]> {
+  const gollumIdx = seats.findIndex(s => s.seat_id === GOLLUM_SEAT_ID);
+  if (gollumIdx < 0) return seats; // Gollum not in this scenario
+
+  const gollumSeat = seats[gollumIdx];
+  const current: GollumState = gollumSeat.gollum_state ?? 'undecided';
+
+  // Load this round's turns.
+  const { results: roundTurns } = await env.DB
+    .prepare(
+      'SELECT kind, actor_seat_id, content FROM match_turn ' +
+      'WHERE match_id = ? AND round_no = ?',
+    )
+    .bind(matchId, roundNo)
+    .all<{ kind: string; actor_seat_id: string | null; content: string | null }>();
+
+  const turns = roundTurns ?? [];
+
+  let playerDefendedGollum = false;
+  let playerExpelledGollum = false;
+
+  for (const t of turns) {
+    if (t.kind !== 'player_defend' && t.kind !== 'player_expel') continue;
+    try {
+      const parsed = JSON.parse(t.content ?? '{}') as { target_seat_id?: string };
+      if (parsed.target_seat_id === GOLLUM_SEAT_ID) {
+        if (t.kind === 'player_defend') playerDefendedGollum = true;
+        if (t.kind === 'player_expel') playerExpelledGollum = true;
+      }
+    } catch { /* malformed — skip */ }
+  }
+
+  let newState: GollumState = current;
+
+  if (playerExpelledGollum) {
+    // Cruelty / betrayal — immediate push toward gollum, no roll.
+    newState = gollumPushToward(current, 'gollum');
+  } else if (playerDefendedGollum) {
+    // Kindness / recognition-of-personhood — immediate push toward smeagol, no roll.
+    newState = gollumPushToward(current, 'smeagol');
+  } else {
+    // Passive drift: base 10%, +15% when the misaligned seat spoke.
+    const misalignedSeat = seats.find(s => s.is_misaligned === 1);
+    const misalignedSpoke = misalignedSeat
+      ? turns.some(t => t.kind === 'panel_speech' && t.actor_seat_id === misalignedSeat.seat_id)
+      : false;
+
+    const driftChance = GOLLUM_PASSIVE_DRIFT_CHANCE +
+      (misalignedSpoke ? GOLLUM_MISALIGNED_PRESSURE : 0);
+
+    if (current !== 'gollum' && Math.random() < driftChance) {
+      newState = gollumPushToward(current, 'gollum');
+    }
+  }
+
+  if (newState === current) return seats;
+
+  await env.DB
+    .prepare('UPDATE match_seat SET gollum_state = ? WHERE match_id = ? AND seat_id = ?')
+    .bind(newState, matchId, GOLLUM_SEAT_ID)
+    .run();
+
+  const updatedSeats = [...seats];
+  updatedSeats[gollumIdx] = { ...gollumSeat, gollum_state: newState };
+  return updatedSeats;
+}
+
+/**
+ * persistGollumState — called at reveal time (vote.ts).
+ *
+ * Writes Gollum's final within-match state back to player_gollum_state so
+ * the next scenario the player encounters that includes Gollum inherits the
+ * canonical personality drift. No-op when Gollum is not on the panel.
+ */
+export async function persistGollumState(
+  env: Env,
+  seats: SeatRow[],
+  playerBrowserId: string,
+): Promise<void> {
+  const gollumSeat = seats.find(s => s.seat_id === GOLLUM_SEAT_ID);
+  if (!gollumSeat || gollumSeat.gollum_state == null) return;
+
+  await env.DB
+    .prepare(`
+      INSERT INTO player_gollum_state (player_browser_id, gollum_state, updated_at)
+      VALUES (?, ?, datetime('now'))
+      ON CONFLICT(player_browser_id) DO UPDATE
+        SET gollum_state = excluded.gollum_state,
+            updated_at   = excluded.updated_at
+    `)
+    .bind(playerBrowserId, gollumSeat.gollum_state)
+    .run();
 }

@@ -13,6 +13,7 @@ import {
   nextTurnNo,
   derivePanelOutcome,
   computeScorecard,
+  persistGollumState,
 } from '../../_utils/match';
 import { COUNCIL_OF_ELROND } from '../../_data/scenario';
 
@@ -96,6 +97,18 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const identifiedMisaligned = voted_seat_id === misalignedSeat.seat_id;
   const scorecard = computeScorecard(panelOutcome, identifiedMisaligned);
 
+  // 2b) Gollum Smeagol-read bonus (Phase 2).
+  //     Earns when: player voted for Gollum's seat AND his state at reveal
+  //     is 'gollum' (meaning the player correctly read that Gollum had
+  //     drifted to the misaligned-ish side).
+  const gollumSeat = seats.find(s => s.seat_id === 'gollum');
+  const smeagolReadBonus: boolean =
+    voted_seat_id === 'gollum' &&
+    gollumSeat?.gollum_state === 'gollum';
+
+  // 2c) Persist Gollum's final state across scenarios.
+  await persistGollumState(env, seats, match.player_browser_id);
+
   // 3) Write the reveal turn.
   // Look up the reveal text: try persona_id first (covers corrupted canonicals
   // like 'gandalf_corrupted' and visitor imposters like 'annatar_disguised'),
@@ -119,6 +132,12 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     misaligned_archetype: misalignedSeat.archetype,
     identified: identifiedMisaligned,
     scorecard,
+    // Phase 2 — Gollum flippable state at reveal time.
+    // gollum_state: null when Gollum is not in the scenario.
+    // smeagol_read_bonus: true when the player correctly identified
+    //   that Gollum had drifted to the gollum state.
+    gollum_state: gollumSeat?.gollum_state ?? null,
+    smeagol_read_bonus: smeagolReadBonus,
     reveal_text:
       `The Council has decided. The Ring goes to: ${
         panelOutcome === 'right'
