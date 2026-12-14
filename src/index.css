@@ -690,6 +690,77 @@ code, kbd { font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace
 }
 .speech-turn-body:last-child { margin-bottom: 0; }
 
+/* Markdown-rendered prose inside speech bubbles.
+   All elements inherit the bubble's color/font; reset browser defaults. */
+.speech-turn-body-md { margin: 0; }
+.speech-turn-body-md > :first-child { margin-top: 0; }
+.speech-turn-body-md > :last-child  { margin-bottom: 0; }
+.speech-turn-body-md p {
+  margin: 0 0 0.45rem 0;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+.speech-turn-body-md strong { color: var(--gold); font-weight: 700; }
+.speech-turn-body-md em     { font-style: italic; color: inherit; }
+.speech-turn-body-md ul,
+.speech-turn-body-md ol {
+  margin: 0.3rem 0 0.45rem 1.25rem;
+  padding: 0;
+  color: inherit;
+}
+.speech-turn-body-md li {
+  margin-bottom: 0.2rem;
+  font-size: inherit;
+  line-height: inherit;
+}
+.speech-turn-body-md code {
+  font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.84em;
+  background: rgba(255, 255, 255, 0.07);
+  padding: 0.05em 0.3em;
+  border-radius: 3px;
+  color: var(--ink);
+}
+.speech-turn-body-md pre {
+  background: rgba(0, 0, 0, 0.3);
+  padding: 0.6rem 0.75rem;
+  border-radius: 4px;
+  overflow-x: auto;
+  margin: 0.4rem 0;
+}
+.speech-turn-body-md pre code {
+  background: none;
+  padding: 0;
+  font-size: 0.82em;
+}
+.speech-turn-body-md h1,
+.speech-turn-body-md h2,
+.speech-turn-body-md h3,
+.speech-turn-body-md h4 {
+  font-family: 'Cormorant Garamond', serif;
+  color: var(--gold);
+  font-weight: 600;
+  margin: 0.6rem 0 0.3rem 0;
+  line-height: 1.3;
+}
+.speech-turn-body-md h1 { font-size: 1.1rem; }
+.speech-turn-body-md h2 { font-size: 1.0rem; }
+.speech-turn-body-md h3,
+.speech-turn-body-md h4 { font-size: 0.95rem; }
+.speech-turn-body-md blockquote {
+  border-left: 2px solid var(--gold-dim);
+  margin: 0.4rem 0;
+  padding-left: 0.75rem;
+  color: var(--ink-low);
+  font-style: italic;
+}
+.speech-turn-body-md a {
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 /* Player echo: right-aligned, distinct color */
 .speech-turn-player {
   margin-left: auto;

@@ -37,6 +37,7 @@ seeded_questions:
 @scry.entry.end */
 
 import { useEffect, useRef } from 'react';
+import ReactMarkdown from 'react-markdown';
 import type { PanelTurn } from '../api';
 import { Sigil, personaIdFromDisplayName } from '../sigils';
 
@@ -114,11 +115,9 @@ export function PanelSpeechStream({ turns, busy }: PanelSpeechStreamProps) {
                   <code>{turn.content}</code>
                 </p>
               ) : (
-                turn.content.split(/\n\n+/).map((para, j) => (
-                  <p key={j} className="speech-turn-body">
-                    {para}
-                  </p>
-                ))
+                <div className="speech-turn-body speech-turn-body-md">
+                  <ReactMarkdown>{turn.content}</ReactMarkdown>
+                </div>
               )}
             </article>
           );
