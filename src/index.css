@@ -1432,11 +1432,12 @@ code, kbd { font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace
   margin-bottom: 0.5rem;
 }
 .council-map-question {
-  font-family: 'Cinzel', serif, ui-serif;
-  font-size: clamp(1.2rem, 2.6vw, 1.85rem);
+  font-family: 'Cormorant Garamond', 'Garamond', serif;
+  font-size: clamp(1.1rem, 2.4vw, 1.7rem);
+  font-weight: 600;
   color: var(--gold);
   margin: 0 0 0.35rem;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
 }
 .council-map-hint {
   font-size: 0.85rem;
@@ -1451,9 +1452,9 @@ code, kbd { font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace
   overflow: visible;
 }
 .council-map-svg {
-  width: min(78vw, 760px);
+  width: min(78vw, 640px);
   height: auto;
-  aspect-ratio: 100 / 70;
+  aspect-ratio: 1;
   display: block;
 }
 .council-map-table {
@@ -1509,9 +1510,13 @@ code, kbd { font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace
   transform: scale(1.06);
 }
 .council-map-seat.is-armed {
-  border-color: var(--gold);
-  background: rgba(167, 139, 250, 0.18);
-  box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.4);
+  border-color: var(--rust);
+  background: rgba(248, 113, 113, 0.12);
+  box-shadow: 0 0 14px rgba(248, 113, 113, 0.30);
+  color: var(--rust);
+}
+.council-map-seat.is-armed .council-map-seat-name {
+  color: var(--rust);
 }
 .council-map-seat:disabled {
   opacity: 0.45;
@@ -1591,17 +1596,25 @@ code, kbd { font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace
 }
 
 @media (max-width: 760px) {
-  .council-map { padding: 0.75rem; }
-  .council-map-svg { width: 96vw; }
+  .council-map { padding: 0.75rem 0.5rem; }
+  .council-map-svg { width: min(88vw, 280px); }
   .council-map-seat {
     min-width: 0;
-    padding: 0.35rem 0.5rem;
+    padding: 0.4rem 0.4rem 0.35rem;
+    gap: 0.12rem;
+  }
+  .council-map-seat-sigil {
+    width: 22px !important;
+    height: 22px !important;
   }
   .council-map-seat-name {
-    font-size: 0.66rem;
-    max-width: 5.5rem;
+    font-size: 0.6rem;
+    max-width: 4.5rem;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .council-map-seat-index {
+    display: none;
   }
   .council-map-actions {
     margin-top: 0.5rem;

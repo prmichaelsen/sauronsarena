@@ -58,19 +58,18 @@ export interface CouncilMapProps {
   disabled?: boolean;
 }
 
-// Ring layout: place seats around an ellipse. Top of the ellipse is
-// the "head of the table" — seat 0. Seats increase clockwise.
+// Ring layout: place seats around a circle. Top is the "head of the
+// table" — seat 0. Seats increase clockwise. viewBox = 0 0 100 100.
 function ringPosition(index: number, total: number): { cx: number; cy: number } {
-  // Ellipse parameters (in viewBox units, viewBox = 0 0 100 70).
+  // Circle parameters (in viewBox units, viewBox = 0 0 100 100).
   const cx0 = 50;
-  const cy0 = 36;
-  const rx = 42;
-  const ry = 26;
+  const cy0 = 50;
+  const r = 42;
   // Start at top (-PI/2) and go clockwise.
   const theta = -Math.PI / 2 + (index / total) * Math.PI * 2;
   return {
-    cx: cx0 + rx * Math.cos(theta),
-    cy: cy0 + ry * Math.sin(theta),
+    cx: cx0 + r * Math.cos(theta),
+    cy: cy0 + r * Math.sin(theta),
   };
 }
 
@@ -191,16 +190,16 @@ export function CouncilMap({
       <div className="council-map-figure">
         <svg
           className="council-map-svg"
-          viewBox="0 0 100 70"
+          viewBox="0 0 100 100"
           preserveAspectRatio="xMidYMid meet"
           aria-hidden="true"
         >
-          {/* Council table — decorative ellipse */}
+          {/* Council table — decorative circle */}
           <ellipse
             cx={50}
-            cy={36}
-            rx={32}
-            ry={18}
+            cy={50}
+            rx={28}
+            ry={28}
             className="council-map-table"
           />
           {/* Seat anchor points (rendered first; HTML buttons overlay) */}
@@ -228,7 +227,7 @@ export function CouncilMap({
               <li
                 key={seat.seat_id}
                 className="council-map-seat-li"
-                style={{ left: `${cx}%`, top: `${(cy / 70) * 100}%` }}
+                style={{ left: `${cx}%`, top: `${cy}%` }}
               >
                 <button
                   type="button"
