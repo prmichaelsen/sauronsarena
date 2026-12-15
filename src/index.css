@@ -399,6 +399,11 @@ code, kbd { font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace
   margin: 0 auto;
   padding: 0;
   display: grid;
+  /* Explicit single column bounded to available width.
+     Without this, the implicit auto column expands to fit the
+     widest child (seat strip chips, all white-space:nowrap),
+     blowing the viewport on mobile. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
   gap: 0;
 }
@@ -497,7 +502,10 @@ code, kbd { font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace
 
 .chatroom-body {
   display: grid;
-  grid-template-columns: 1fr;
+  /* minmax(0, 1fr) instead of bare 1fr — bare 1fr is minmax(auto, 1fr)
+     which lets children set a minimum wider than the container.
+     See lesson.css-grid-1fr-auto-minimum~222a1aae. */
+  grid-template-columns: minmax(0, 1fr);
   min-height: 0;
   overflow: hidden;
 }
@@ -1346,6 +1354,14 @@ code, kbd { font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace
   .lobby-actions .lobby-join-row {
     width: 100%;
     max-width: 20rem;
+  }
+  /* JOIN button is flex-shrink:0 inside a flex row — giving it
+     width:100% from the rule above makes it 320px wide inside a
+     320px container, pushing scrollWidth to 594px on iPhone.
+     Reset it to auto so the button sizes to its content. */
+  .lobby-room-join .lobby-room-join-btn {
+    width: auto;
+    max-width: none;
   }
   .lobby-room-panel .lobby-start {
     width: 100%;
