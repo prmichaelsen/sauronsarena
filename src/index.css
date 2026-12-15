@@ -1425,6 +1425,7 @@ code, kbd { font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace
   justify-content: center;
   outline: none;
   padding: 1.5rem;
+  overflow: hidden;
   animation: council-map-fade-in 220ms ease-out;
 }
 .council-map:focus-visible { outline: none; }
