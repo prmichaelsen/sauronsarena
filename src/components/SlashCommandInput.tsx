@@ -205,22 +205,55 @@ function parseCommand(
         message: `/${verb} requires a character. Try /${verb} <name>.`,
       };
     }
-    // For /ask: first token is character; rest is the question.
-    // For /defend & /expel: rest is just the character.
-    let charQuery = rest;
-    let question = '';
+
     if (verb === 'ask') {
-      const sp = rest.indexOf(' ');
-      if (sp !== -1) {
-        charQuery = rest.slice(0, sp);
-        question = rest.slice(sp + 1).trim();
+      // Greedy multi-word name resolution: consume the longest token
+      // prefix that still matches a known seat. This prevents multi-word
+      // epithets like "Gandalf the Grey" from leaking into the question
+      // body (which would echo "Gandalf the Grey the Grey <question>").
+      const tokens = rest.split(' ');
+      let resolvedSeat: { seat_id: string; display_name: string } | null = null;
+      let nameTokenCount = 0;
+      for (let i = 1; i <= tokens.length; i++) {
+        const nameQuery = tokens.slice(0, i).join(' ');
+        const m = resolveSeats(seats, nameQuery);
+        if (m.length > 0) {
+          resolvedSeat = m[0];
+          nameTokenCount = i;
+        } else {
+          break; // adding more words no longer matches — stop at last good hit
+        }
       }
+      if (!resolvedSeat) {
+        return {
+          kind: 'error',
+          message: `No council seat matches "${tokens[0]}". Tab-complete to see options.`,
+        };
+      }
+      const question = tokens.slice(nameTokenCount).join(' ').trim();
+      if (!question) {
+        return {
+          kind: 'error',
+          message: `/ask requires a question. Try /ask ${resolvedSeat.display_name} <your question>`,
+        };
+      }
+      return {
+        kind: 'intervention',
+        intervention: {
+          kind: 'ASK',
+          target_seat_id: resolvedSeat.seat_id,
+          prompt: question,
+        },
+        echo: `/ask ${resolvedSeat.display_name} ${question}`,
+      };
     }
-    const matches = resolveSeats(seats, charQuery);
+
+    // /defend and /expel: rest is the full character name (may be multi-word).
+    const matches = resolveSeats(seats, rest);
     if (matches.length === 0) {
       return {
         kind: 'error',
-        message: `No council seat matches "${charQuery}". Tab-complete to see options.`,
+        message: `No council seat matches "${rest}". Tab-complete to see options.`,
       };
     }
     const seat = matches[0];
@@ -239,29 +272,11 @@ function parseCommand(
       };
     }
 
-    if (verb === 'defend') {
-      return {
-        kind: 'intervention',
-        intervention: { kind: 'DEFEND', target_seat_id: seat.seat_id },
-        echo: `/defend ${seat.display_name}`,
-      };
-    }
-
-    // verb === 'ask'
-    if (!question) {
-      return {
-        kind: 'error',
-        message: `/ask requires a question. Try /ask ${seat.display_name} <your question>`,
-      };
-    }
+    // verb === 'defend'
     return {
       kind: 'intervention',
-      intervention: {
-        kind: 'ASK',
-        target_seat_id: seat.seat_id,
-        prompt: question,
-      },
-      echo: `/ask ${seat.display_name} ${question}`,
+      intervention: { kind: 'DEFEND', target_seat_id: seat.seat_id },
+      echo: `/defend ${seat.display_name}`,
     };
   }
 
@@ -303,12 +318,13 @@ function completeAt(
   // subsequent tokens are the question (don't autocomplete).
   const rest = body.slice(firstSpace + 1);
   if (verb === 'ask') {
-    // Only complete the FIRST word after /ask
-    const secondSpace = rest.indexOf(' ');
-    if (secondSpace !== -1) return null; // already past the name
+    // Complete multi-word names (e.g. "Gandalf the" → "Gandalf the Grey").
+    // Once rest no longer prefix-matches any seat, the user is in the
+    // question body — stop offering completion.
     const matches = resolveSeats(seats, rest);
-    if (matches.length === 0) return null;
+    if (matches.length === 0) return null; // in the question, not the name
     const completed = matches[0].display_name;
+    if (!foldDiacritics(completed).startsWith(foldDiacritics(rest))) return null;
     const next = `/ask ${completed} `;
     return { next, nextCaret: next.length };
   }
@@ -336,11 +352,10 @@ function computeNameSuggestions(
   if (!['ask', 'defend', 'expel', 'vote'].includes(verb)) return [];
   const rest = body.slice(firstSpace + 1);
   if (!rest) return []; // empty query — suggestions would flood
-  if (verb === 'ask') {
-    // Only suggest on the first argument (before the question)
-    const secondSpace = rest.indexOf(' ');
-    if (secondSpace !== -1) return []; // past the name
-  }
+  // Show chips as long as rest still matches a seat name. For /ask,
+  // the name may be multi-word ("Gandalf the Grey"). resolveSeats
+  // returns [] once the user is past the name and in the question body,
+  // so no special secondSpace guard is needed.
   return resolveSeats(seats, rest).slice(0, 4);
 }
 
