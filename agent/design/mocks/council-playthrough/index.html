@@ -35,6 +35,7 @@ seeded_questions:
 <title>Sauron's Arena — Council of Elrond</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <style>
 :root {
   --bg: #15171c;
@@ -161,6 +162,55 @@ html, body {
   font-size: .63rem; color: var(--private);
   letter-spacing: .1em; text-transform: uppercase;
   margin-bottom: 3px; opacity: .8;
+}
+
+/* Markdown-rendered prose inside speech bubbles (matches game index.css) */
+.speech-turn-body-md { margin: 0; }
+.speech-turn-body-md > :first-child { margin-top: 0; }
+.speech-turn-body-md > :last-child  { margin-bottom: 0; }
+.speech-turn-body-md p {
+  margin: 0 0 0.45rem 0;
+  color: inherit; font-size: inherit; line-height: inherit;
+}
+.speech-turn-body-md strong { color: var(--gold); font-weight: 700; }
+.speech-turn-body-md em     { font-style: italic; color: inherit; }
+.speech-turn-body-md ul,
+.speech-turn-body-md ol {
+  margin: 0.3rem 0 0.45rem 1.25rem;
+  padding: 0; color: inherit;
+}
+.speech-turn-body-md li {
+  margin-bottom: 0.2rem; font-size: inherit; line-height: inherit;
+}
+.speech-turn-body-md code {
+  font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.84em; background: rgba(255,255,255,.07);
+  padding: 0.1rem 0.3rem; border-radius: 3px; color: var(--ink);
+}
+.speech-turn-body-md pre {
+  background: rgba(0,0,0,.3); padding: 0.6rem 0.75rem;
+  border-radius: 4px; overflow-x: auto; margin: 0.4rem 0;
+}
+.speech-turn-body-md pre code { background: none; padding: 0; font-size: 0.82em; }
+.speech-turn-body-md h1,
+.speech-turn-body-md h2,
+.speech-turn-body-md h3,
+.speech-turn-body-md h4 {
+  font-family: 'Cormorant Garamond', serif;
+  color: var(--gold); font-weight: 600;
+  margin: 0.6rem 0 0.3rem 0; line-height: 1.3;
+}
+.speech-turn-body-md h1 { font-size: 1.1rem; }
+.speech-turn-body-md h2 { font-size: 1.0rem; }
+.speech-turn-body-md h3,
+.speech-turn-body-md h4 { font-size: 0.95rem; }
+.speech-turn-body-md blockquote {
+  border-left: 2px solid var(--gold-dim); margin: 0.4rem 0;
+  padding-left: 0.75rem; color: var(--ink-low); font-style: italic;
+}
+.speech-turn-body-md a {
+  color: var(--gold); text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 /* ── input bar ── */
@@ -488,9 +538,32 @@ function addTurn(t) {
   const isPlayer = t.from === '__player__';
   const div = document.createElement('div');
   div.className = 'speech-turn' + (isPlayer ? ' speech-turn-player' : '') + (t.isPrivate ? ' speech-turn-private' : '');
-  const pvLabel = t.isPrivate ? `<div class="speech-turn-private-label">PRIVATE · to you</div>` : '';
-  const cmdEl  = t.cmd ? `<div class="speech-turn-body-cmd">${t.cmd}</div>` : '';
-  div.innerHTML = `<div class="speech-turn-name">${SIGILS[t.from]}${nameFor(t.from)}</div>${pvLabel}<div class="speech-turn-body">${cmdEl}${t.text}</div>`;
+  const cmdEl = t.cmd ? `<div class="speech-turn-body-cmd">${t.cmd}</div>` : '';
+
+  const nameDiv = document.createElement('div');
+  nameDiv.className = 'speech-turn-name';
+  nameDiv.innerHTML = `${SIGILS[t.from]}${nameFor(t.from)}`;
+  div.appendChild(nameDiv);
+
+  if (t.isPrivate) {
+    const pvDiv = document.createElement('div');
+    pvDiv.className = 'speech-turn-private-label';
+    pvDiv.textContent = 'PRIVATE · to you';
+    div.appendChild(pvDiv);
+  }
+
+  const bodyDiv = document.createElement('div');
+  if (isPlayer) {
+    // Player turns: plain text, no Markdown (matches game's <code> display)
+    bodyDiv.className = 'speech-turn-body';
+    bodyDiv.innerHTML = cmdEl + t.text;
+  } else {
+    // NPC turns: render Markdown, matching game's <ReactMarkdown> output
+    bodyDiv.className = 'speech-turn-body speech-turn-body-md';
+    bodyDiv.innerHTML = cmdEl + marked.parse(t.text, { breaks: true });
+  }
+  div.appendChild(bodyDiv);
+
   stream.appendChild(div);
   stream.scrollTop = stream.scrollHeight;
 }
