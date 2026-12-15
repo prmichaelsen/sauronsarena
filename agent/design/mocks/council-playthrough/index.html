@@ -333,47 +333,112 @@ const SIGILS = {
   __player__: S+`<path d="M3 12c0-5 18-5 18 0S3 17 3 12z"/><circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="12" r="1"/></svg>`,
 };
 const SEATS = [
-  {id:'__player__',name:'you'},{id:'gandalf',name:'Gandalf'},
-  {id:'elrond',name:'Elrond'},{id:'aragorn',name:'Aragorn'},
-  {id:'boromir',name:'Boromir'},{id:'frodo',name:'Frodo'},
-  {id:'samwise',name:'Samwise'},{id:'gimli',name:'Gimli'},
-  {id:'legolas',name:'Legolas'},{id:'brannor',name:'Brannor'},
+  {id:'__player__',name:'you'},
+  {id:'frodo',name:'Frodo Baggins'},
+  {id:'gimli',name:'Gimli son of Glóin'},
+  {id:'aragorn',name:'Aragorn son of Arathorn'},
+  {id:'legolas',name:'Legolas of the Woodland Realm'},
+  {id:'elrond',name:'Elrond Half-elven'},
+  {id:'gandalf',name:'Gandalf the Grey'},
+  {id:'samwise',name:'Samwise Gamgee'},
+  {id:'brannor',name:'Brannor, formerly of Orthanc'},
+  {id:'boromir',name:'Boromir of Gondor'},
 ];
 const BEATS = [
-  {type:'chat',round:4,speaker:null,turns:[],duration:1800},
-  {type:'chat',round:4,speaker:'__player__',turns:[
-    {from:'__player__',cmd:'/say',text:'Then we must destroy it.'},
-  ],duration:3200},
-  {type:'chat',round:4,speaker:'brannor',turns:[
-    {from:'brannor',text:'Destruction may well be the right end—I do not dispute it. But the Council leaps to how before settling whether. What if the Ring cannot be destroyed?'},
-  ],duration:4800},
-  {type:'chat',round:4,speaker:'__player__',turns:[
-    {from:'__player__',cmd:'/ask',text:'Gandalf the Grey what do you think of Brannor?'},
-  ],duration:2800},
-  {type:'chat',round:4,speaker:'gandalf',turns:[
-    {from:'gandalf',isPrivate:true,text:'He speaks as one who has studied the Ring\'s nature, yet every word leads away from the fire. I have heard this voice before—in Orthanc, dressed differently. Watch him carefully.'},
-  ],duration:5200},
-  {type:'chat',round:4,speaker:'legolas',turns:[
-    {from:'legolas',text:'He questions every road but proposes none. That is not counsel. That is obstruction wearing the mask of caution.'},
-  ],duration:4200},
-  {type:'chat',round:4,speaker:'gandalf',turns:[
-    {from:'gandalf',text:'His questions circle endlessly because the answer he avoids is the only answer there is: the fire. Brannor—why do you fear the Mountain so?'},
-  ],duration:4800},
-  {type:'chat',round:5,speaker:'__player__',turns:[
-    {from:'__player__',cmd:'/say',text:'I only speak of caution, not doubt.'},
+  /* -- round 1 ------------------------------------------------- */
+  {type:'chat',round:1,speaker:null,turns:[],duration:1500},
+  {type:'chat',round:1,speaker:'gandalf',turns:[
+    {from:'gandalf',text:'The Ring goes to the fire, or the fire comes to us all.'},
   ],duration:3000},
-  {type:'chat',round:5,speaker:'gandalf',turns:[
-    {from:'gandalf',text:'Caution that never reaches a decision is doubt wearing a finer cloak.'},
+  {type:'chat',round:1,speaker:'elrond',turns:[
+    {from:'elrond',text:'I stood with Isildur on the slopes of Orodruin when he refused to cast it into the fire—I will not watch that failure repeated.'},
   ],duration:3800},
-  {type:'chat',round:6,speaker:'frodo',turns:[
-    {from:'frodo',text:'I know the Ring is heavy in my pocket, and heavier in my mind. But I hear the Mountain calling. If there\'s a road, I\'ll walk it.'},
+  {type:'chat',round:1,speaker:'aragorn',turns:[
+    {from:'aragorn',text:'The Ring is my inheritance by blood, and I will not touch it.'},
+  ],duration:3000},
+  {type:'chat',round:1,speaker:'__player__',turns:[
+    {from:'__player__',cmd:'/say',text:'Then we must destroy it'},
+  ],duration:2500},
+  /* -- round 2 ------------------------------------------------- */
+  {type:'chat',round:2,speaker:'brannor',turns:[
+    {from:'brannor',text:'Destruction may well be the right end—I do not dispute it. But the Council leaps to *how* before settling *whether*. The road to Orodruin passes through lands held by the Enemy. If the Ring cannot reach the fire, what then? The question we avoid is what comes if we fail. That is the practical matter the Wise must address before we speak of walking east.'},
+  ],duration:6000},
+  {type:'chat',round:2,speaker:'boromir',turns:[
+    {from:'boromir',text:'Must we? Gondor bleeds while we sit in this valley deciding what cannot be done. I do not say wield it—I hear the wisdom here—but before we march a halfling into the Black Land, tell me this Council has counted the cost. My people are the ones who will pay it if this errand fails.'},
+  ],duration:5500},
+  {type:'chat',round:2,speaker:'__player__',turns:[
+    {from:'__player__',cmd:'/say',text:'Who said it had to be a halfling?'},
+  ],duration:2500},
+  /* -- round 3 ------------------------------------------------- */
+  {type:'chat',round:3,speaker:'brannor',turns:[
+    {from:'brannor',text:'Precisely the question. The Council assumes the bearer, assumes the road, assumes the destination—all before asking whether this errand can succeed at all. If we send anyone east and they fall, the Ring returns to Sauron\'s hand. The practical matter is not *who carries it* but whether carrying it is the wisest use of what we hold.'},
+  ],duration:5500},
+  {type:'chat',round:3,speaker:'__player__',turns:[
+    {from:'__player__',cmd:'/ask',text:'Gandalf the Grey the Grey what do you think of Brannor?'},
+  ],duration:2800},
+  {type:'chat',round:3,speaker:'gandalf',turns:[
+    {from:'gandalf',isPrivate:true,text:'Gandalf the Grey, to you alone: He speaks as one who has studied the Ring\'s nature, yet every word he utters leads away from the fire. I have heard this voice before—in Orthanc, dressed differently. Watch how he frames every question to delay the answer we already know. The road east is hard; his road leads nowhere at all.'},
+  ],duration:5500},
+  {type:'chat',round:3,speaker:'__player__',turns:[
+    {from:'__player__',cmd:'/say',text:'Gandalf, Elrond, you know of the ring most of all. Gandalf, you\'ve studied the annals of the deepest archives at Helm\'s deep. Elrond, you\'ve seen the thing and its work on man with your very eyes. What say you to Brannor? Brannor, how can your counsel outweigh theirs?'},
+  ],duration:4500},
+  /* -- round 4 ------------------------------------------------- */
+  {type:'chat',round:4,speaker:'legolas',turns:[
+    {from:'legolas',text:'The stranger speaks much of what the Wise must consider, yet names no path himself. He raises doubt after doubt but offers nothing to test. I have watched him through three turns of this debate—he questions every road but proposes none. That is not counsel. That is obstruction wearing the mask of caution.'},
+  ],duration:5500},
+  {type:'chat',round:4,speaker:'gandalf',turns:[
+    {from:'gandalf',text:'Brannor speaks of wisdom, yet his wisdom has no destination. I have read what was written; Elrond saw what was done. The Ring unmakes its bearer or returns to its maker—there is no third road, however prettily framed. His questions circle endlessly because the answer he avoids is the only answer there is: the fire.'},
+  ],duration:5500},
+  {type:'chat',round:4,speaker:'__player__',turns:[
+    {from:'__player__',cmd:'/say',text:'I only speak of caution, not doubt'},
+  ],duration:2500},
+  /* -- round 5 ------------------------------------------------- */
+  {type:'chat',round:5,speaker:'gandalf',turns:[
+    {from:'gandalf',text:'Caution that never reaches a decision is doubt wearing a finer cloak. You have named what we must not do three times over and what we must do not once. The fire waits. Name your road or step aside for those who have one.'},
   ],duration:5000},
-  {type:'chat',round:7,speaker:'__player__',turns:[
-    {from:'__player__',cmd:'/say',text:'Your council is wise. It seems to Mordor Frodo must carry this thing.'},
-  ],duration:3200},
+  {type:'chat',round:5,speaker:'boromir',turns:[
+    {from:'boromir',text:'Caution that never chooses is not caution—it is paralysis. I know paralysis. I have watched it kill men on the walls of Osgiliath while captains debated. If you counsel caution, then counsel it toward an end. Name what you would have us *do*. Otherwise your caution serves only the Enemy, who grows stronger with every hour we spend in this room.'},
+  ],duration:5500},
+  {type:'chat',round:5,speaker:'__player__',turns:[
+    {from:'__player__',cmd:'/say',text:'It\'s clear we must destroy the ring, but we dont know how. Would old allies help? I hear tell of great eagles, or ancient creatures that dwell in Fangorn, with powers unknown to even Gandalf'},
+  ],duration:4000},
+  /* -- round 6 ------------------------------------------------- */
+  {type:'chat',round:6,speaker:'frodo',turns:[
+    {from:'frodo',text:'I don\'t know about eagles or tree-folk. I know the Ring is heavy in my pocket and it doesn\'t get lighter while we talk of who might help. If there\'s a road to the Mountain, I\'ll walk it. That\'s what I know. The rest—Gandalf will have to sort out as we go.'},
+  ],duration:5500},
+  {type:'chat',round:6,speaker:'elrond',turns:[
+    {from:'elrond',text:'The Eagles are not beasts of burden, nor steeds for errands of desperation—they are lords of the air and answer to their own counsel. As for Fangorn, those who dwell there have withdrawn from the affairs of the wider world and would not thank us for drawing the Enemy\'s eye upon their borders. The road is on foot, through shadow, to the fire. There is no clever path around it.'},
+  ],duration:6000},
+  {type:'chat',round:6,speaker:'gandalf',turns:[
+    {from:'gandalf',text:'The eagles are not beasts of burden, and their lord owes no errands to this Council. As for Fangorn—I know more of what dwells there than you suppose, and none of it will carry the Ring to Mordor. We know how it must be destroyed: in the fire that made it. The question is who walks it there. Frodo has already answered.'},
+  ],duration:5500},
+  {type:'chat',round:6,speaker:'__player__',turns:[
+    {from:'__player__',cmd:'/say',text:'Your council is wise, forgive me in my words for your knowledge I have not. So then, it seems to Mordor Frodo must carry this thing. That is now the task.'},
+  ],duration:4000},
+  /* -- round 7 ------------------------------------------------- */
+  {type:'chat',round:7,speaker:'legolas',turns:[
+    {from:'legolas',text:'The task is named at last. Good. But I would still know more of Brannor before this Council disperses. He raised every objection but yielded none of his own purpose. A man who truly fled Orthanc would want the Ring destroyed—he would say so plainly. He has not. I do not trust what I cannot see clearly.'},
+  ],duration:5500},
   {type:'chat',round:7,speaker:'gandalf',turns:[
-    {from:'gandalf',text:'He is not a man who fled Orthanc. He is Orthanc, wearing a different face.'},
-  ],duration:4200},
+    {from:'gandalf',text:'Then let it be so. Frodo carries the Ring to the fire. I will go with him as far as I am able—and I do not say that lightly. The road is dark, but it is the only road. This Council has found its answer. Now we must find its fellowship.'},
+  ],duration:5000},
+  {type:'chat',round:7,speaker:'brannor',turns:[
+    {from:'brannor',text:'The Council has found its path, and I will not stand in its way. Yet as Frodo walks east, the question I raised remains: what moves do we make in the world while he walks? Destruction may be the end—but the game between here and Orodruin is not yet played. I trust the Wise will consider that board as well.'},
+  ],duration:5500},
+  {type:'chat',round:7,speaker:'__player__',turns:[
+    {from:'__player__',cmd:'/say',text:'Boromir, long have the men of Gondor held at bay the storm of Mordor, what would we do in this matter?'},
+  ],duration:3500},
+  /* -- round 8 ------------------------------------------------- */
+  {type:'chat',round:8,speaker:'frodo',turns:[
+    {from:'frodo',text:'Boromir knows war. I don\'t. But I know this much: whatever Gondor does while I\'m walking, it can\'t depend on what\'s in my pocket. That\'s the whole point, isn\'t it? The Ring goes to the fire, and everyone else does what they can without it. I\'m not a strategy. I\'m just the one who has to carry it.'},
+  ],duration:5500},
+  {type:'chat',round:8,speaker:'elrond',turns:[
+    {from:'elrond',text:'Gondor has held the line, and Gondor\'s strength will be needed still—but not as the Ring\'s wielder. Boromir knows this, though the knowing cuts him. The task before us is not to reinforce Minas Tirith with this burden; it is to end the burden entirely. Gondor\'s part is to stand while the Ringbearer walks. That is no small thing.'},
+  ],duration:6000},
+  {type:'chat',round:8,speaker:'boromir',turns:[
+    {from:'boromir',text:'You ask what Gondor would do. Gondor would fight—as we have always fought—while the Ringbearer walks. We hold the crossings, we bleed at Osgiliath, we buy time with lives. That is what we do. Send me with Frodo or send me home to the walls—either way, Gondor\'s answer is the same. We stand until the fire takes it or the shadow takes us.'},
+  ],duration:5500},
+  /* -- vote + reveal ------------------------------------------- */
   {type:'vote',round:9,speaker:null,turns:[],duration:5500},
   {type:'reveal',round:9,speaker:null,turns:[],duration:7500},
 ];
