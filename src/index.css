@@ -468,6 +468,11 @@ code, kbd { font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace
   display: flex;
   flex-direction: row;
   overflow-x: auto;
+  /* max-width: 100% constrains the strip to its parent so overflow-x: auto
+     actually scrolls instead of expanding the page. Without this, the flex
+     item sizes to content (~720px for 9 chips), blowing out the viewport. */
+  max-width: 100%;
+  min-width: 0;
   gap: 0.4rem;
   padding: 0.3rem 0;
   scrollbar-width: none;
