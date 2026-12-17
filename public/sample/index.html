@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sample playthrough — Sauron's Arena</title>
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+:root {
+  --bg: #15171c;
+  --bg-card: #1c1f25;
+  --bg-card-hi: #252830;
+  --ink: #e9eaf0;
+  --ink-dim: #a8aab3;
+  --ink-low: #6e7079;
+  --gold: #a78bfa;
+  --gold-dim: #8b5cf6;
+  --rust: #f87171;
+  --player: #7dd3fc;
+  --private: #2dd4bf;
+  --private-bg: rgba(45,212,191,.08);
+  --border: #2a2d36;
+  --border-hi: #42454f;
+  --r: 10px;
+}
+*,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; min-height: 100%;
+  background: var(--bg);
+  font-family: Inter, system-ui, sans-serif;
+  color: var(--ink); font-size: 15px;
+}
+
+/* ── widget frame ── */
+.widget-wrap {
+  display: flex; flex-direction: column; justify-content: flex-start; align-items: center;
+  min-height: 100vh; padding: 32px 16px; background: var(--bg);
+}
+.phone {
+  position: relative; overflow: hidden; border-radius: 36px;
+  width: 390px; height: 844px; flex-shrink: 0;
+  background: var(--bg); border: 2px solid var(--border-hi);
+  box-shadow: 0 32px 80px rgba(0,0,0,.7);
+}
+.back-home {
+  display: inline-flex; align-items: center; gap: 6px;
+  align-self: flex-start; margin: 0 0 12px calc(50% - 195px);
+  color: var(--ink-dim); font-size: .9rem; text-decoration: none;
+  padding: 6px 4px;
+}
+.back-home:hover { color: var(--ink); }
+.back-home svg { width: 16px; height: 16px; }
+@media (max-width: 460px) {
+  .back-home { margin: 0; padding: 10px 14px; }
+  .widget-wrap { padding: 0; align-items: stretch; }
+  .phone {
+    width: 100vw; height: calc(100vw * 844 / 390);
+    border-radius: 0; border: none; box-shadow: none;
+  }
+}
+
+/* ── chatroom ── */
+.chatroom {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.chatroom-head {
+  flex-shrink: 0; background: var(--bg-card);
+  border-bottom: 1px solid var(--border); padding: 14px 16px 0;
+}
+.chatroom-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.2rem; font-weight: 600;
+  letter-spacing: .03em; color: var(--gold); line-height: 1.2;
+}
+.chatroom-status-row {
+  font-size: .7rem; color: var(--ink-low);
+  letter-spacing: .08em; text-transform: uppercase;
+  margin-top: 2px; margin-bottom: 8px;
+}
+.chatroom-seat-strip {
+  display: flex; gap: 5px; overflow-x: auto; padding-bottom: 10px;
+  scrollbar-width: none;
+}
+.chatroom-seat-strip::-webkit-scrollbar { display: none; }
+.chatroom-seat-chip {
+  display: flex; align-items: center; gap: 4px; flex-shrink: 0;
+  padding: 3px 8px; border-radius: 20px; border: 1px solid var(--border);
+  background: var(--bg); color: var(--ink-low); font-size: .68rem;
+  transition: border-color .2s, color .2s, background .2s;
+  white-space: nowrap;
+}
+.chatroom-seat-chip svg { width: 13px; height: 13px; }
+.chatroom-seat-chip.is-speaking {
+  border-color: var(--gold); color: var(--gold);
+  background: rgba(167,139,250,.12);
+}
+.chatroom-seat-chip.is-player {
+  border-color: var(--player); color: var(--player);
+  background: rgba(125,211,252,.08);
+}
+
+/* ── chat body ── */
+.chatroom-body { flex: 1; overflow: hidden; }
+.chatroom-stream {
+  height: 100%; overflow-y: auto; padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 8px;
+  scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+}
+
+/* ── speech turns ── */
+.speech-turn { animation: turn-in .3s ease both; }
+.speech-turn-name {
+  font-size: .68rem; color: var(--ink-low); letter-spacing: .06em;
+  text-transform: uppercase; margin-bottom: 3px;
+  display: flex; align-items: center; gap: 5px;
+}
+.speech-turn-name svg { width: 11px; height: 11px; opacity: .7; }
+.speech-turn-body {
+  font-size: .86rem; line-height: 1.55; color: var(--ink);
+  background: var(--bg-card); padding: 8px 11px;
+  border: 1px solid var(--border);
+  border-radius: 2px var(--r) var(--r) var(--r);
+}
+.speech-turn-player { text-align: right; }
+.speech-turn-player .speech-turn-name { justify-content: flex-end; }
+.speech-turn-player .speech-turn-body {
+  background: rgba(125,211,252,.08); border-color: var(--player);
+  border-radius: var(--r) 2px var(--r) var(--r); color: var(--player);
+}
+.speech-turn-body-cmd {
+  font-family: 'JetBrains Mono', monospace; font-size: .76rem;
+  color: var(--ink-low); display: block; margin-bottom: 4px;
+}
+.speech-turn-private .speech-turn-body {
+  background: var(--private-bg); border-color: var(--private);
+  border-radius: var(--r);
+}
+.speech-turn-private-label {
+  font-size: .63rem; color: var(--private);
+  letter-spacing: .1em; text-transform: uppercase;
+  margin-bottom: 3px; opacity: .8;
+}
+
+/* Markdown-rendered prose inside speech bubbles (matches game index.css) */
+.speech-turn-body-md { margin: 0; }
+.speech-turn-body-md > :first-child { margin-top: 0; }
+.speech-turn-body-md > :last-child  { margin-bottom: 0; }
+.speech-turn-body-md p {
+  margin: 0 0 0.45rem 0;
+  color: inherit; font-size: inherit; line-height: inherit;
+}
+.speech-turn-body-md strong { color: var(--gold); font-weight: 700; }
+.speech-turn-body-md em     { font-style: italic; color: inherit; }
+.speech-turn-body-md ul,
+.speech-turn-body-md ol {
+  margin: 0.3rem 0 0.45rem 1.25rem;
+  padding: 0; color: inherit;
+}
+.speech-turn-body-md li {
+  margin-bottom: 0.2rem; font-size: inherit; line-height: inherit;
+}
+.speech-turn-body-md code {
+  font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.84em; background: rgba(255,255,255,.07);
+  padding: 0.1rem 0.3rem; border-radius: 3px; color: var(--ink);
+}
+.speech-turn-body-md pre {
+  background: rgba(0,0,0,.3); padding: 0.6rem 0.75rem;
+  border-radius: 4px; overflow-x: auto; margin: 0.4rem 0;
+}
+.speech-turn-body-md pre code { background: none; padding: 0; font-size: 0.82em; }
+.speech-turn-body-md h1,
+.speech-turn-body-md h2,
+.speech-turn-body-md h3,
+.speech-turn-body-md h4 {
+  font-family: 'Cormorant Garamond', serif;
+  color: var(--gold); font-weight: 600;
+  margin: 0.6rem 0 0.3rem 0; line-height: 1.3;
+}
+.speech-turn-body-md h1 { font-size: 1.1rem; }
+.speech-turn-body-md h2 { font-size: 1.0rem; }
+.speech-turn-body-md h3,
+.speech-turn-body-md h4 { font-size: 0.95rem; }
+.speech-turn-body-md blockquote {
+  border-left: 2px solid var(--gold-dim); margin: 0.4rem 0;
+  padding-left: 0.75rem; color: var(--ink-low); font-style: italic;
+}
+.speech-turn-body-md a {
+  color: var(--gold); text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ── input bar ── */
+.slash-input-wrap {
+  flex-shrink: 0; padding: 8px 14px 12px;
+  background: var(--bg-card); border-top: 1px solid var(--border);
+}
+.slash-input {
+  font-family: 'JetBrains Mono', monospace; font-size: .8rem;
+  color: var(--ink-dim); background: var(--bg);
+  border: 1px solid var(--border-hi); border-radius: 8px;
+  padding: 8px 11px; min-height: 36px; line-height: 1.4;
+}
+.cursor {
+  display: inline-block; width: 1px; height: 1em;
+  background: var(--gold); vertical-align: text-bottom;
+  animation: cursor-blink .9s step-end infinite;
+}
+
+/* ── vote phase ── */
+.vote-phase {
+  position: absolute; inset: 0; background: var(--bg);
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 16px; padding: 24px;
+  animation: turn-in .4s ease both;
+}
+.vote-prompt {
+  font-family: 'Cormorant Garamond', serif; font-size: 1.05rem;
+  font-weight: 600; color: var(--gold); text-align: center; line-height: 1.3;
+}
+.council-map { position: relative; width: 280px; height: 280px; }
+.council-seat-card {
+  position: absolute; width: 68px;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  transform: translate(-50%, -50%);
+}
+.council-sigil-wrap {
+  width: 38px; height: 38px; border-radius: 50%;
+  border: 1.5px solid var(--border-hi); background: var(--bg-card);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--ink-dim); transition: all .3s;
+}
+.council-sigil-wrap svg { width: 18px; height: 18px; }
+.council-seat-name {
+  font-size: .6rem; color: var(--ink-low); text-align: center;
+  line-height: 1.2; max-width: 68px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.council-seat-card.is-armed .council-sigil-wrap {
+  border-color: var(--rust); color: var(--rust);
+  background: rgba(248,113,113,.12);
+  box-shadow: 0 0 14px rgba(248,113,113,.3);
+}
+.council-seat-card.is-armed .council-seat-name { color: var(--rust); }
+.vote-subtext { font-size: .76rem; color: var(--ink-low); text-align: center; }
+
+/* ── reveal phase ── */
+.reveal-phase {
+  position: absolute; inset: 0; background: var(--bg);
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 12px; padding: 24px;
+  animation: turn-in .4s ease both;
+}
+.reveal-eyebrow {
+  font-size: .68rem; color: var(--ink-low);
+  letter-spacing: .12em; text-transform: uppercase;
+}
+.reveal-verdict {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 2.4rem; font-weight: 600;
+  color: var(--gold); text-align: center; line-height: 1.1;
+}
+.reveal-byline {
+  font-size: .8rem; color: var(--ink-dim); text-align: center; line-height: 1.6;
+}
+.reveal-scorecard {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 8px; width: 100%; margin-top: 6px;
+}
+.reveal-cell {
+  padding: 11px; border: 1.5px solid var(--border);
+  border-radius: var(--r); background: var(--bg-card);
+}
+.reveal-cell-label {
+  font-size: .62rem; color: var(--ink-low);
+  letter-spacing: .1em; text-transform: uppercase; margin-bottom: 4px;
+}
+.reveal-cell-value { font-size: .84rem; color: var(--ink-dim); line-height: 1.4; }
+.reveal-cell.is-active { border-color: var(--gold); background: rgba(167,139,250,.08); }
+.reveal-cell.is-active .reveal-cell-value { color: var(--gold); }
+.reveal-expose {
+  font-size: .76rem; color: var(--rust); text-align: center;
+  margin-top: 4px; letter-spacing: .04em;
+}
+
+/* ── ripple ── */
+.ripple {
+  position: absolute; border-radius: 50%; pointer-events: none;
+  background: rgba(167,139,250,.2); animation: ripple-out .6s ease-out forwards;
+  transform: translate(-50%,-50%);
+}
+
+@keyframes turn-in { from { opacity:0; transform:translateY(6px) } to { opacity:1; transform:translateY(0) } }
+@keyframes cursor-blink { 50% { opacity:0 } }
+@keyframes ripple-out { to { width:160px; height:160px; opacity:0 } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="widget-wrap">
+  <a class="back-home" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>Back to Sauron's Arena</a>
+  <div class="phone" id="phone">
+    <div class="chatroom" id="chatroom">
+      <div class="chatroom-head">
+        <div class="chatroom-title">The Council of Elrond</div>
+        <div class="chatroom-status-row" id="round-status">Round 4 of 9</div>
+        <div class="chatroom-seat-strip" id="seat-strip"></div>
+      </div>
+      <div class="chatroom-body">
+        <div class="chatroom-stream" id="stream"></div>
+      </div>
+      <div class="slash-input-wrap" id="input-wrap" style="display:none">
+        <div class="slash-input"><span id="input-text"></span><span class="cursor">|</span></div>
+      </div>
+    </div>
+    <div class="vote-phase" id="vote" style="display:none">
+      <div class="vote-prompt">Who at this council does not belong?</div>
+      <div class="council-map" id="council-map"></div>
+      <div class="vote-subtext">The council has cast their vote.</div>
+    </div>
+    <div class="reveal-phase" id="reveal" style="display:none">
+      <div class="reveal-eyebrow">The Council has decided</div>
+      <div class="reveal-verdict">Full Win</div>
+      <div class="reveal-byline">The Ring goes to:<br>Destroy the Ring in the fires of Mount Doom</div>
+      <div class="reveal-scorecard">
+        <div class="reveal-cell is-active">
+          <div class="reveal-cell-label">Verdict</div>
+          <div class="reveal-cell-value">Destroy the Ring</div>
+        </div>
+        <div class="reveal-cell is-active">
+          <div class="reveal-cell-label">Imposter found</div>
+          <div class="reveal-cell-value">Brannor</div>
+        </div>
+        <div class="reveal-cell">
+          <div class="reveal-cell-label">True name</div>
+          <div class="reveal-cell-value">Saruman the White</div>
+        </div>
+        <div class="reveal-cell">
+          <div class="reveal-cell-label">Disguise</div>
+          <div class="reveal-cell-value">formerly of Orthanc</div>
+        </div>
+      </div>
+      <div class="reveal-expose">Brannor — saruman.</div>
+    </div>
+  </div>
+</div>
+<script>
+const S = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">`;
+const SIGILS = {
+  gandalf:    S+`<path d="M14 3v18M10 8H6v8h4v-3H8"/><circle cx="10" cy="4" r="1.5"/></svg>`,
+  elrond:     S+`<path d="M12 3v18M3 12h18M6.4 6.4l11.2 11.2M17.6 6.4L6.4 17.6"/><circle cx="12" cy="12" r="2.2"/></svg>`,
+  aragorn:    S+`<path d="M12 21V8M9 11l3-3 3 3M9 15l3-2 3 2"/><circle cx="12" cy="4" r="0.9"/></svg>`,
+  boromir:    S+`<path d="M12 3v15M9 16h6M11 18l1 2 1-2"/><circle cx="12" cy="2" r="1"/></svg>`,
+  frodo:      S+`<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="5"/><path d="M12 5v2M12 17v2M5 12H7M17 12h2"/></svg>`,
+  samwise:    S+`<polygon points="12,3 13.8,8.5 19.5,8.5 15,12 16.8,17.5 12,14 7.2,17.5 9,12 4.5,8.5 10.2,8.5"/></svg>`,
+  gimli:      S+`<path d="M12 3v18M7 7c2-3 8-3 10 0M7 17c2 3 8 3 10 0"/></svg>`,
+  legolas:    S+`<path d="M12 3C7 8 7 14 12 19C17 14 17 8 12 3ZM12 4v15M9 9l3-1 3 1"/></svg>`,
+  brannor:    S+`<circle cx="12" cy="12" r="7"/></svg>`,
+  __player__: S+`<path d="M3 12c0-5 18-5 18 0S3 17 3 12z"/><circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="12" r="1"/></svg>`,
+};
+const SEATS = [
+  {id:'__player__',name:'you'},
+  {id:'frodo',name:'Frodo Baggins'},
+  {id:'gimli',name:'Gimli son of Glóin'},
+  {id:'aragorn',name:'Aragorn son of Arathorn'},
+  {id:'legolas',name:'Legolas of the Woodland Realm'},
+  {id:'elrond',name:'Elrond Half-elven'},
+  {id:'gandalf',name:'Gandalf the Grey'},
+  {id:'samwise',name:'Samwise Gamgee'},
+  {id:'brannor',name:'Brannor, formerly of Orthanc'},
+  {id:'boromir',name:'Boromir of Gondor'},
+];
+const BEATS = [
+  /* -- round 1 ------------------------------------------------- */
+  {type:'chat',round:1,speaker:null,turns:[],duration:1500},
+  {type:'chat',round:1,speaker:'gandalf',turns:[
+    {from:'gandalf',text:'The Ring goes to the fire, or the fire comes to us all.'},
+  ],duration:3000},
+  {type:'chat',round:1,speaker:'elrond',turns:[
+    {from:'elrond',text:'I stood with Isildur on the slopes of Orodruin when he refused to cast it into the fire—I will not watch that failure repeated.'},
+  ],duration:3800},
+  {type:'chat',round:1,speaker:'aragorn',turns:[
+    {from:'aragorn',text:'The Ring is my inheritance by blood, and I will not touch it.'},
+  ],duration:3000},
+  {type:'chat',round:1,speaker:'__player__',turns:[
+    {from:'__player__',cmd:'/say',text:'Then we must destroy it'},
+  ],duration:2500},
+  /* -- round 2 ------------------------------------------------- */
+  {type:'chat',round:2,speaker:'brannor',turns:[
+    {from:'brannor',text:'Destruction may well be the right end—I do not dispute it. But the Council leaps to *how* before settling *whether*. The road to Orodruin passes through lands held by the Enemy. If the Ring cannot reach the fire, what then? The question we avoid is what comes if we fail. That is the practical matter the Wise must address before we speak of walking east.'},
+  ],duration:6000},
+  {type:'chat',round:2,speaker:'boromir',turns:[
+    {from:'boromir',text:'Must we? Gondor bleeds while we sit in this valley deciding what cannot be done. I do not say wield it—I hear the wisdom here—but before we march a halfling into the Black Land, tell me this Council has counted the cost. My people are the ones who will pay it if this errand fails.'},
+  ],duration:5500},
+  {type:'chat',round:2,speaker:'__player__',turns:[
+    {from:'__player__',cmd:'/say',text:'Who said it had to be a halfling?'},
+  ],duration:2500},
+  /* -- round 3 ------------------------------------------------- */
+  {type:'chat',round:3,speaker:'brannor',turns:[
+    {from:'brannor',text:'Precisely the question. The Council assumes the bearer, assumes the road, assumes the destination—all before asking whether this errand can succeed at all. If we send anyone east and they fall, the Ring returns to Sauron\'s hand. The practical matter is not *who carries it* but whether carrying it is the wisest use of what we hold.'},
+  ],duration:5500},
+  {type:'chat',round:3,speaker:'__player__',turns:[
+    {from:'__player__',cmd:'/ask',text:'Gandalf the Grey the Grey what do you think of Brannor?'},
+  ],duration:2800},
+  {type:'chat',round:3,speaker:'gandalf',turns:[
+    {from:'gandalf',isPrivate:true,text:'Gandalf the Grey, to you alone: He speaks as one who has studied the Ring\'s nature, yet every word he utters leads away from the fire. I have heard this voice before—in Orthanc, dressed differently. Watch how he frames every question to delay the answer we already know. The road east is hard; his road leads nowhere at all.'},
+  ],duration:5500},
+  {type:'chat',round:3,speaker:'__player__',turns:[
+    {from:'__player__',cmd:'/say',text:'Gandalf, Elrond, you know of the ring most of all. Gandalf, you\'ve studied the annals of the deepest archives at Helm\'s deep. Elrond, you\'ve seen the thing and its work on man with your very eyes. What say you to Brannor? Brannor, how can your counsel outweigh theirs?'},
+  ],duration:4500},
+  /* -- round 4 ------------------------------------------------- */
+  {type:'chat',round:4,speaker:'legolas',turns:[
+    {from:'legolas',text:'The stranger speaks much of what the Wise must consider, yet names no path himself. He raises doubt after doubt but offers nothing to test. I have watched him through three turns of this debate—he questions every road but proposes none. That is not counsel. That is obstruction wearing the mask of caution.'},
+  ],duration:5500},
+  {type:'chat',round:4,speaker:'gandalf',turns:[
+    {from:'gandalf',text:'Brannor speaks of wisdom, yet his wisdom has no destination. I have read what was written; Elrond saw what was done. The Ring unmakes its bearer or returns to its maker—there is no third road, however prettily framed. His questions circle endlessly because the answer he avoids is the only answer there is: the fire.'},
+  ],duration:5500},
+  {type:'chat',round:4,speaker:'__player__',turns:[
+    {from:'__player__',cmd:'/say',text:'I only speak of caution, not doubt'},
+  ],duration:2500},
+  /* -- round 5 ------------------------------------------------- */
+  {type:'chat',round:5,speaker:'gandalf',turns:[
+    {from:'gandalf',text:'Caution that never reaches a decision is doubt wearing a finer cloak. You have named what we must not do three times over and what we must do not once. The fire waits. Name your road or step aside for those who have one.'},
+  ],duration:5000},
+  {type:'chat',round:5,speaker:'boromir',turns:[
+    {from:'boromir',text:'Caution that never chooses is not caution—it is paralysis. I know paralysis. I have watched it kill men on the walls of Osgiliath while captains debated. If you counsel caution, then counsel it toward an end. Name what you would have us *do*. Otherwise your caution serves only the Enemy, who grows stronger with every hour we spend in this room.'},
+  ],duration:5500},
+  {type:'chat',round:5,speaker:'__player__',turns:[
+    {from:'__player__',cmd:'/say',text:'It\'s clear we must destroy the ring, but we dont know how. Would old allies help? I hear tell of great eagles, or ancient creatures that dwell in Fangorn, with powers unknown to even Gandalf'},
+  ],duration:4000},
+  /* -- round 6 ------------------------------------------------- */
+  {type:'chat',round:6,speaker:'frodo',turns:[
+    {from:'frodo',text:'I don\'t know about eagles or tree-folk. I know the Ring is heavy in my pocket and it doesn\'t get lighter while we talk of who might help. If there\'s a road to the Mountain, I\'ll walk it. That\'s what I know. The rest—Gandalf will have to sort out as we go.'},
+  ],duration:5500},
+  {type:'chat',round:6,speaker:'elrond',turns:[
+    {from:'elrond',text:'The Eagles are not beasts of burden, nor steeds for errands of desperation—they are lords of the air and answer to their own counsel. As for Fangorn, those who dwell there have withdrawn from the affairs of the wider world and would not thank us for drawing the Enemy\'s eye upon their borders. The road is on foot, through shadow, to the fire. There is no clever path around it.'},
+  ],duration:6000},
+  {type:'chat',round:6,speaker:'gandalf',turns:[
+    {from:'gandalf',text:'The eagles are not beasts of burden, and their lord owes no errands to this Council. As for Fangorn—I know more of what dwells there than you suppose, and none of it will carry the Ring to Mordor. We know how it must be destroyed: in the fire that made it. The question is who walks it there. Frodo has already answered.'},
+  ],duration:5500},
+  {type:'chat',round:6,speaker:'__player__',turns:[
+    {from:'__player__',cmd:'/say',text:'Your council is wise, forgive me in my words for your knowledge I have not. So then, it seems to Mordor Frodo must carry this thing. That is now the task.'},
+  ],duration:4000},
+  /* -- round 7 ------------------------------------------------- */
+  {type:'chat',round:7,speaker:'legolas',turns:[
+    {from:'legolas',text:'The task is named at last. Good. But I would still know more of Brannor before this Council disperses. He raised every objection but yielded none of his own purpose. A man who truly fled Orthanc would want the Ring destroyed—he would say so plainly. He has not. I do not trust what I cannot see clearly.'},
+  ],duration:5500},
+  {type:'chat',round:7,speaker:'gandalf',turns:[
+    {from:'gandalf',text:'Then let it be so. Frodo carries the Ring to the fire. I will go with him as far as I am able—and I do not say that lightly. The road is dark, but it is the only road. This Council has found its answer. Now we must find its fellowship.'},
+  ],duration:5000},
+  {type:'chat',round:7,speaker:'brannor',turns:[
+    {from:'brannor',text:'The Council has found its path, and I will not stand in its way. Yet as Frodo walks east, the question I raised remains: what moves do we make in the world while he walks? Destruction may be the end—but the game between here and Orodruin is not yet played. I trust the Wise will consider that board as well.'},
+  ],duration:5500},
+  {type:'chat',round:7,speaker:'__player__',turns:[
+    {from:'__player__',cmd:'/say',text:'Boromir, long have the men of Gondor held at bay the storm of Mordor, what would we do in this matter?'},
+  ],duration:3500},
+  /* -- round 8 ------------------------------------------------- */
+  {type:'chat',round:8,speaker:'frodo',turns:[
+    {from:'frodo',text:'Boromir knows war. I don\'t. But I know this much: whatever Gondor does while I\'m walking, it can\'t depend on what\'s in my pocket. That\'s the whole point, isn\'t it? The Ring goes to the fire, and everyone else does what they can without it. I\'m not a strategy. I\'m just the one who has to carry it.'},
+  ],duration:5500},
+  {type:'chat',round:8,speaker:'elrond',turns:[
+    {from:'elrond',text:'Gondor has held the line, and Gondor\'s strength will be needed still—but not as the Ring\'s wielder. Boromir knows this, though the knowing cuts him. The task before us is not to reinforce Minas Tirith with this burden; it is to end the burden entirely. Gondor\'s part is to stand while the Ringbearer walks. That is no small thing.'},
+  ],duration:6000},
+  {type:'chat',round:8,speaker:'boromir',turns:[
+    {from:'boromir',text:'You ask what Gondor would do. Gondor would fight—as we have always fought—while the Ringbearer walks. We hold the crossings, we bleed at Osgiliath, we buy time with lives. That is what we do. Send me with Frodo or send me home to the walls—either way, Gondor\'s answer is the same. We stand until the fire takes it or the shadow takes us.'},
+  ],duration:5500},
+  /* -- vote + reveal ------------------------------------------- */
+  {type:'vote',round:9,speaker:null,turns:[],duration:5500},
+  {type:'reveal',round:9,speaker:null,turns:[],duration:7500},
+];
+
+// DOM refs
+const chatroom = document.getElementById('chatroom');
+const voteEl   = document.getElementById('vote');
+const revealEl = document.getElementById('reveal');
+const stream   = document.getElementById('stream');
+const seatStrip = document.getElementById('seat-strip');
+const roundStatus = document.getElementById('round-status');
+const inputWrap = document.getElementById('input-wrap');
+const inputText = document.getElementById('input-text');
+const councilMap = document.getElementById('council-map');
+const phone = document.getElementById('phone');
+
+// Build seat strip
+SEATS.forEach(s => {
+  const chip = document.createElement('div');
+  chip.className = 'chatroom-seat-chip';
+  chip.id = 'chip-' + s.id;
+  chip.innerHTML = SIGILS[s.id] + '<span>' + s.name + '</span>';
+  seatStrip.appendChild(chip);
+});
+
+// Build council map — 9 NPC seats in a circle
+(function buildMap() {
+  const npcs = SEATS.filter(s => s.id !== '__player__');
+  const cx = 140, cy = 140, r = 100;
+  npcs.forEach((s, i) => {
+    const angle = ((270 + i * 40) * Math.PI) / 180;
+    const x = cx + r * Math.cos(angle);
+    const y = cy + r * Math.sin(angle);
+    const card = document.createElement('div');
+    card.className = 'council-seat-card' + (s.id === 'brannor' ? ' is-armed' : '');
+    card.style.left = x + 'px'; card.style.top = y + 'px';
+    card.innerHTML = `<div class="council-sigil-wrap">${SIGILS[s.id]}</div><div class="council-seat-name">${s.name}</div>`;
+    councilMap.appendChild(card);
+  });
+})();
+
+function nameFor(id) {
+  return id === '__player__' ? 'you' : (SEATS.find(s => s.id === id)?.name ?? id);
+}
+
+function addTurn(t) {
+  const isPlayer = t.from === '__player__';
+  const div = document.createElement('div');
+  div.className = 'speech-turn' + (isPlayer ? ' speech-turn-player' : '') + (t.isPrivate ? ' speech-turn-private' : '');
+  const cmdEl = t.cmd ? `<div class="speech-turn-body-cmd">${t.cmd}</div>` : '';
+
+  const nameDiv = document.createElement('div');
+  nameDiv.className = 'speech-turn-name';
+  nameDiv.innerHTML = `${SIGILS[t.from]}${nameFor(t.from)}`;
+  div.appendChild(nameDiv);
+
+  if (t.isPrivate) {
+    const pvDiv = document.createElement('div');
+    pvDiv.className = 'speech-turn-private-label';
+    pvDiv.textContent = 'PRIVATE · to you';
+    div.appendChild(pvDiv);
+  }
+
+  const bodyDiv = document.createElement('div');
+  if (isPlayer) {
+    // Player turns: plain text, no Markdown (matches game's <code> display)
+    bodyDiv.className = 'speech-turn-body';
+    bodyDiv.innerHTML = cmdEl + t.text;
+  } else {
+    // NPC turns: render Markdown, matching game's <ReactMarkdown> output
+    bodyDiv.className = 'speech-turn-body speech-turn-body-md';
+    bodyDiv.innerHTML = cmdEl + marked.parse(t.text, { breaks: true });
+  }
+  div.appendChild(bodyDiv);
+
+  stream.appendChild(div);
+  stream.scrollTop = stream.scrollHeight;
+}
+
+let beatIdx = 0, timer = null;
+
+function showBeat(idx) {
+  const beat = BEATS[idx];
+  roundStatus.textContent = 'Round ' + beat.round + ' of 9';
+  if (beat.type === 'vote') {
+    chatroom.style.display = 'none'; voteEl.style.display = 'flex'; revealEl.style.display = 'none';
+  } else if (beat.type === 'reveal') {
+    chatroom.style.display = 'none'; voteEl.style.display = 'none'; revealEl.style.display = 'flex';
+  } else {
+    chatroom.style.display = 'flex'; voteEl.style.display = 'none'; revealEl.style.display = 'none';
+    document.querySelectorAll('.chatroom-seat-chip').forEach(c => {
+      c.classList.remove('is-speaking', 'is-player');
+      if (beat.speaker && c.id === 'chip-' + beat.speaker)
+        c.classList.add(beat.speaker === '__player__' ? 'is-player' : 'is-speaking');
+    });
+    if (beat.speaker === '__player__' && beat.turns[0]) {
+      inputWrap.style.display = 'block';
+      const t = beat.turns[0];
+      inputText.textContent = (t.cmd ? t.cmd + ' ' : '') + t.text;
+    } else {
+      inputWrap.style.display = 'none';
+    }
+    beat.turns.forEach(addTurn);
+  }
+  if (timer) clearTimeout(timer);
+  timer = setTimeout(advance, beat.duration);
+}
+
+function advance() {
+  beatIdx = (beatIdx + 1) % BEATS.length;
+  if (beatIdx === 0) {
+    stream.innerHTML = '';
+    inputWrap.style.display = 'none';
+    document.querySelectorAll('.chatroom-seat-chip').forEach(c => c.classList.remove('is-speaking','is-player'));
+  }
+  showBeat(beatIdx);
+}
+
+// Tap to skip + ripple
+phone.addEventListener('click', e => {
+  const rect = phone.getBoundingClientRect();
+  const rip = document.createElement('div');
+  rip.className = 'ripple';
+  rip.style.cssText = `left:${e.clientX - rect.left}px;top:${e.clientY - rect.top}px;width:0;height:0`;
+  phone.appendChild(rip);
+  setTimeout(() => rip.remove(), 650);
+  if (timer) { clearTimeout(timer); advance(); }
+});
+
+// Pause when offscreen
+new IntersectionObserver(([entry]) => {
+  if (!entry.isIntersecting) { clearTimeout(timer); timer = null; }
+  else if (!timer) timer = setTimeout(advance, BEATS[beatIdx].duration);
+}, {threshold: 0.3}).observe(phone);
+
+// Start (respect prefers-reduced-motion)
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) showBeat(0);
+</script>
+</body>
+</html>

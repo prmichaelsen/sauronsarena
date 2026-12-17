@@ -991,6 +991,7 @@ export function App() {
                 </button>
               </div>
             </div>
+          <a className="lobby-sample-link" href="/sample/">See a sample playthrough</a>
           {error && <p className="lobby-error">{error}</p>}
           <p className="lobby-status">
             Nine seats. One does not belong.<br />

@@ -233,6 +233,18 @@ code, kbd { font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace
 }
 .lobby-back:hover { color: var(--ink-dim); }
 
+/* Link from the lobby to the static sample playthrough page (/sample) */
+.lobby-sample-link {
+  display: inline-block;
+  margin-top: 1.25rem;
+  color: var(--ink-dim);
+  font-size: 0.95rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 150ms;
+}
+.lobby-sample-link:hover { color: var(--ink); }
+
 /* ───── waiting room (pre-match lobby for creator + joiners) ───────────── */
 
 .waiting-room {
